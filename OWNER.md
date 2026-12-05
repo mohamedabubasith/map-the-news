@@ -17,11 +17,14 @@ Track subscribers, views per video and watch time every week, and steer toward w
 ## How the channel runs (Dec 2026)
 
 - One neutral English world-news Short a day, under a minute, one story.
-- Claude scheduled task "Map The News: make and supervise videos" (11:26 and 16:26 IST) starts n8n "Map The News:
-  studio", watches `render.yml` in this repo, fixes code bugs and re-runs, then reports. n8n's own timer is parked.
-- Comments (YouTube): n8n "Other channels comments: fetch new (read-only)" lists new comments; Claude decides and
-  writes rows (channel `mtn`) into the n8n table channel_replies; n8n "Other channels comments: send queued replies"
-  posts them every 2 minutes. Hourly Claude task "Map The News + Cheese Pull Club: reply to comments".
+- **Scheduler: Codeman** (self-hosted on Abu's Coolify server). Its cron jobs run `ops/run.sh <task>` in this repo:
+  Claude Code first, OpenCode's free model when Claude fails or its quota is used up. Task instructions are
+  `ops/tasks/*.md`; logs in `~/ops-logs` on the server. Jobs: `videos` at 11:26, 16:26 and 20:26 IST (starts n8n
+  "Map The News: studio", watches `render.yml`, fixes code bugs and retries once, reports); `comments` every 15
+  minutes; `analytics` daily at 21:45 IST (weekly growth review on Mondays). n8n's own timer is parked.
+- Comments (YouTube): n8n "Other channels comments: fetch new (read-only)" lists new comments; the `comments` job
+  decides and writes rows (channel `mtn`) into the n8n table channel_replies; n8n "Other channels comments: send
+  queued replies" posts them every 2 minutes.
 - n8n "Map The News: studio" starts `.github/workflows/render.yml` in this repo (channel `worldpulse`).
   `channel.py film` has Claude find today's top stories with web search (the free RSS feeds in `shorts/pipeline.py`
   only if search fails) and picks the best one not posted before (`channels/worldpulse/news.md` rules),
