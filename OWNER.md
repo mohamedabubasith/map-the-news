@@ -17,11 +17,17 @@ Track subscribers, views per video and watch time every week, and steer toward w
 ## How the channel runs (Dec 2026)
 
 - One neutral English world-news Short a day, under a minute, one story.
+- Claude scheduled task "Map The News: make and supervise videos" (11:26 and 16:26 IST) starts n8n "Map The News:
+  studio", watches `render.yml` in this repo, fixes code bugs and re-runs, then reports. n8n's own timer is parked.
+- Comments (YouTube): n8n "Other channels comments: fetch new (read-only)" lists new comments; Claude decides and
+  writes rows (channel `mtn`) into the n8n table channel_replies; n8n "Other channels comments: send queued replies"
+  posts them every 2 minutes. Hourly Claude task "Map The News + Cheese Pull Club: reply to comments".
 - n8n "Map The News: studio" starts `.github/workflows/render.yml` in this repo (channel `worldpulse`).
   `channel.py film` picks the best story of the day that was not posted before (`channels/worldpulse/news.md` rules),
   writes the plan (`plan.md`) and shot list; the renderer makes the video; `channel.py done` writes the upload details
   and the quality check into `result.json`.
-- n8n posts to YouTube 15 minutes after the check says ok or minor, unless Abu taps Drop, then starts `posted.yml` to
+- n8n posts to YouTube by itself 15 minutes after the check says ok or minor (config `"upload": true`), unless Abu
+  taps Drop (state in the n8n table mtn_uploads), then starts `posted.yml` to
   log the video in `channels/worldpulse/posted.jsonl`.
 
 ## Reports
