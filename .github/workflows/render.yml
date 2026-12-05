@@ -90,6 +90,23 @@ jobs:
           run-id: ${{ inputs.prev_run }}
           github-token: ${{ github.token }}
           path: prev
+      # At most `daily_max` (config, default 2) different stories a day (IST). A remake or a fix reuses its job id, so it
+      # never counts; a job whose every run failed or was stopped does not count either (it made no video).
+      - name: Daily limit
+        if: env.CHANNEL != 'ktd' && inputs.fix == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          max=$(python3 -c "import json; print(json.load(open('channels/$CHANNEL/config.json')).get('daily_max', 2))")
+          today=$(TZ=Asia/Kolkata date +%Y%m%d)
+          made=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/render.yml/runs?per_page=100" --jq "
+            [.workflow_runs[] | select(.display_title | startswith(\"render wp-$today\")) | select(.display_title != \"render $JOB_ID\")]
+            | group_by(.display_title) | map(select(any(.[]; .conclusion == null or .conclusion == \"success\"))) | length")
+          echo "stories already made today: $made of $max"
+          if [ "$made" -ge "$max" ]; then
+            echo "::error::Daily limit reached ($made of $max stories today). Remake or fix an existing video instead of a new one."
+            exit 1
+          fi
       - name: Write the shot list
         id: film
         env:
