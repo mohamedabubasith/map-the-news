@@ -121,6 +121,8 @@ def review(job: Path) -> dict:
            "WebFetch", "WebSearch", "Agent", "--no-session-persistence", "--strict-mcp-config"]
     data = None
     try:
+        if p.FORCE_FALLBACK:
+            raise subprocess.TimeoutExpired(cmd, 0)  # test: straight to the free model
         done = subprocess.run(cmd, cwd=stage, env=env, capture_output=True, text=True, timeout=900)
         out = json.loads(done.stdout)
         data = out.get("structured_output")

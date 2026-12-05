@@ -283,6 +283,7 @@ def claude_token() -> str:
 FALLBACK_TEXT = os.environ.get("SHORTS_FALLBACK_MODEL", "opencode/deepseek-v4.1-flash-free")
 FALLBACK_VISION = os.environ.get("SHORTS_FALLBACK_VISION", "opencode/nemotron-3.5-super-vl-free")
 FALLBACK_AGENT = os.environ.get("SHORTS_FALLBACK_AGENT", "opencode/deepseek-v4.1-flash-free")
+FORCE_FALLBACK = os.environ.get("SHORTS_FORCE_FALLBACK") == "1"  # test: free models only, Claude is never called
 
 
 def opencode(prompt: str, model: str, cwd: Path | str | None = None, files: list = (), timeout: int = 900) -> str:
@@ -329,6 +330,10 @@ def claude_json(system: str, prompt: str, schema: dict, step: str, model: str = 
                 tools: str = "") -> tuple[dict, dict]:
     """One Claude call answering in JSON that matches `schema`; no tools unless `tools` names some (e.g. "WebSearch").
     Returns (data, usage)."""
+    if FORCE_FALLBACK:
+        if tools:
+            raise StepError(f"Claude ({step}) skipped: free models only")
+        return opencode_json(rebrand(system), prompt, schema, step)
     env = {**os.environ, "CLAUDE_CODE_OAUTH_TOKEN": claude_token(), "DISABLE_AUTOUPDATER": "1",
            **({} if think else {"MAX_THINKING_TOKENS": "0"}),  # a short plan needs no thinking tokens
            "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"}
@@ -1727,6 +1732,8 @@ def _kit(project: Path) -> None:
 
 def _claude_author(project: Path, prompt: str, step: str) -> dict:
     """Claude draws the film; if Claude fails (a usage limit, an outage), the free OpenCode agent does it instead."""
+    if FORCE_FALLBACK:
+        return _opencode_author(project, prompt, step)
     try:
         return _claude_author_run(project, prompt, step)
     except Cancelled:

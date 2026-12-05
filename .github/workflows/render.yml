@@ -33,6 +33,11 @@ on:
         required: false
         default: ""
         type: string
+      fallback:
+        description: "Test: use only the free OpenCode models (never Claude)"
+        required: false
+        default: false
+        type: boolean
       voice:
         description: "g = IndicF5 with the storytelling clip, on these runners' CPUs; kayal = Maya 2 on the HF GPU Space"
         required: false
@@ -50,6 +55,7 @@ concurrency:
 
 env:
   HYPERFRAMES_NO_TELEMETRY: "1"
+  SHORTS_FORCE_FALLBACK: ${{ inputs.fallback && '1' || '' }}
   OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}  # optional: the free fallback works without it, the key raises its limits
   SHORTS_CONFIG: ${{ github.workspace }}/.config
   JOB_ID: ${{ inputs.job_id }}
@@ -682,7 +688,7 @@ jobs:
       # The remake has the same job id, so n8n follows it (newest "render <job>" run) and only the fixed video reaches
       # Telegram; it also cancels this run (same concurrency group), which is done by then.
       - name: Remake once with the check's fix (other channel)
-        if: env.CHANNEL != 'ktd' && inputs.fix == ''
+        if: env.CHANNEL != 'ktd' && inputs.fix == '' && !inputs.fallback
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
