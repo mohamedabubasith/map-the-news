@@ -1,0 +1,701 @@
+name: render
+run-name: "render ${{ inputs.job_id }}"
+
+# Started by the Know This Daily studio (n8n): one approved plan in, one finished video out as artifacts.
+# The plan is fetched from the studio by request id, so nothing about it shows in this public run's inputs.
+# Everything slow runs at the same time on separate runners:
+#   script (Claude writes the shot list; voice and picture runners set up meanwhile) -> voice x16 (Kayal on CPU,
+#   by line) + pictures x3 -> prepare (music, timing, shots)
+#   -> render x4 (stretches) -> join -> the studio is told; on any failure the report job tells it why
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: "Studio job id (names the run and the artifacts)"
+        required: true
+        type: string
+      req:
+        description: "Studio request id: the plan, or the change for an edit"
+        required: true
+        type: string
+      prev_run:
+        description: "The job's last render run, whose shot list an edit or a retry starts from"
+        required: false
+        default: ""
+        type: string
+      channel:
+        description: "ktd = Know This Daily (the studio); another name = channels/<name>/ (channel.py, no studio)"
+        required: false
+        default: worldpulse
+        type: string
+      voice:
+        description: "g = IndicF5 with the storytelling clip, on these runners' CPUs; kayal = Maya 2 on the HF GPU Space"
+        required: false
+        default: g
+        type: choice
+        options: [g, kayal]
+
+permissions:
+  contents: read
+  actions: read  # the last run's shot list, for an edit or a retry
+
+concurrency:
+  group: render-${{ inputs.job_id }}
+  cancel-in-progress: true
+
+env:
+  HYPERFRAMES_NO_TELEMETRY: "1"
+  SHORTS_CONFIG: ${{ github.workspace }}/.config
+  JOB_ID: ${{ inputs.job_id }}
+  VOICE_PARTS: "16"
+  SHORTS_INDIC_VOICE: kayal-maya2  # the narrator: Maya 2 Kayal on CPU (voice key, label and cache names)
+  RENDER_PARTS: "4"
+  CHANNEL: ${{ inputs.channel || 'worldpulse' }}
+  # another channel's name, end card line and logo on screen (pipeline.py rebrand); empty = Know This Daily
+  SHORTS_BRAND: ${{ inputs.channel == 'worldpulse' && 'Map The News' || '' }}
+  SHORTS_BRAND_LINE: ${{ inputs.channel == 'worldpulse' && 'Follow for <b>the world</b><br />in one minute' || '' }}
+  SHORTS_BRAND_LOGO: ${{ inputs.channel == 'worldpulse' && format('{0}/channels/worldpulse/logo.svg', github.workspace) || '' }}
+
+jobs:
+  script:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      film: ${{ steps.film.outputs.film }}
+      format: ${{ steps.film.outputs.format }}
+      lang: ${{ steps.film.outputs.lang }}
+      parts: ${{ steps.film.outputs.parts }}
+      nparts: ${{ steps.film.outputs.nparts }}
+      models: ${{ steps.film.outputs.models }}
+      nmodels: ${{ steps.film.outputs.nmodels }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-claude-${{ runner.os }}
+      - name: Claude Code
+        run: npm install -g @anthropic-ai/claude-code >/dev/null 2>&1
+      - name: The last shot list (edit or retry)
+        if: inputs.prev_run != ''
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.job_id }}-film
+          run-id: ${{ inputs.prev_run }}
+          github-token: ${{ github.token }}
+          path: prev
+      - name: Write the shot list
+        id: film
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          STUDIO_URL: ${{ secrets.STUDIO_URL }}
+        run: |
+          if [ "$CHANNEL" = ktd ]; then
+            python3 brain.py film "${{ inputs.req }}" "job/$JOB_ID"
+          else
+            python3 channel.py film "$CHANNEL" "job/$JOB_ID"
+          fi
+          echo "film=$(gzip -c "job/$JOB_ID/film.json" | base64 -w0)" >> "$GITHUB_OUTPUT"
+          fmt=$(python3 -c "import json; print(json.load(open('job/$JOB_ID/film.json')).get('format', ''))")
+          echo "format=$fmt" >> "$GITHUB_OUTPUT"
+          echo "lang=$(python3 -c "import json; print(json.load(open('job/$JOB_ID/film.json')).get('lang') or 'ta')")" >> "$GITHUB_OUTPUT"
+          # render runners: a 16:9 lesson (3D, Chrome on CPU) needs many; a Short renders on 4
+          n=$([ "$fmt" = lesson ] && echo 20 || echo "$RENDER_PARTS")  # 20 = the free plan's limit of jobs at once
+          echo "nparts=$n" >> "$GITHUB_OUTPUT"
+          echo "parts=$(python3 -c "import json; print(json.dumps(list(range($n))))")" >> "$GITHUB_OUTPUT"
+          # a lesson's real objects: one runner each (each runner has its own free GPU quota on Hugging Face)
+          m=$(python3 -c "import json; print(len(json.load(open('job/$JOB_ID/film.json')).get('objects') or []))")
+          echo "nmodels=$m" >> "$GITHUB_OUTPUT"
+          echo "models=$(python3 -c "import json; print(json.dumps(list(range(max(1, $m)))))")" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.job_id }}-film
+          path: |
+            job/${{ inputs.job_id }}/film.json
+            job/${{ inputs.job_id }}/story.json
+          retention-days: 30
+
+  voice:
+    # Kayal (Maya 2 Native, Apache-2.0) on CPU: each runner loads the model while Claude writes the script, then
+    # speaks its share of the sentences. Model, Python packages and engine code all come from the cache.
+    if: inputs.voice == 'g'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    env:
+      SHORTS_BACKUP_VOICE: "1"
+      SHORTS_VOICE_SPACE: ""
+      MAYA_REV: c6b376868e268551d065c4206193e96257bef4a1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          prune-cache: false  # keep the downloaded wheels (PyTorch and friends) for the next run
+          cache-dependency-glob: "requirements*.lock"
+          cache-suffix: kayal-voice
+      - name: Kayal model cache (5 GB, downloaded once)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: kayal-maya2-native-v1
+      - name: Kayal engine code cache
+        id: code
+        uses: actions/cache@v4
+        with:
+          path: ~/maya
+          key: kayal-engine-${{ env.MAYA_REV }}
+      - name: Python packages, then start Kayal (it loads while Claude writes the script)
+        run: |
+          [ -d ~/maya/maya3 ] || { git clone -q https://github.com/MayaResearch/maya2-native ~/maya && git -C ~/maya checkout -q "$MAYA_REV"; }
+          uv venv -q --python 3.13 .venv && uv pip install -q --python .venv -r requirements.lock
+          uv venv -q --python 3.12 ~/kayal-env
+          uv pip install -q --python ~/kayal-env "torch==2.8.0" "torchaudio==2.8.0" --index-url https://download.pytorch.org/whl/cpu
+          uv pip install -q --python ~/kayal-env "transformers==5.6.2" "tokenizers>=0.22,<0.23" numpy scipy soundfile "huggingface_hub>=1.0" safetensors pyyaml
+          nohup ~/kayal-env/bin/python -I indic/kayal_voice.py "$HOME/units.json" "$HOME/maya" > "$HOME/kayal.log" 2>&1 &
+      - name: Wait for the shot list
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # This runner set itself up while Claude wrote the shot list; it starts the moment the list is saved.
+          for i in $(seq 1 180); do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=$JOB_ID-film" -q '.total_count' | grep -qx 1; then
+              gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n "$JOB_ID-film" -D film-in && break
+            fi
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" -q '.jobs[] | select(.name == "script") | .conclusion' | grep -qE 'failure|cancelled'; then
+              echo "the shot list was not written"; exit 1
+            fi
+            sleep 5
+          done
+          test -f film-in/film.json
+          echo "FILM_GZ_B64=$(gzip -c film-in/film.json | base64 -w0)" >> "$GITHUB_ENV"
+      - name: Sentences for this runner
+        id: mine
+        run: echo "lines=$(python3 part.py mine ${{ matrix.part }} "$VOICE_PARTS" "job/$JOB_ID")" >> "$GITHUB_OUTPUT"
+      - name: Make my sentences
+        if: steps.mine.outputs.lines == '1'
+        run: .venv/bin/python part.py voice ${{ matrix.part }} "$VOICE_PARTS" "job/$JOB_ID"
+      - uses: actions/upload-artifact@v4
+        if: steps.mine.outputs.lines == '1'
+        with:
+          name: voice-${{ matrix.part }}
+          path: cache/pieces/*.wav
+          retention-days: 1
+          if-no-files-found: ignore
+      - name: Kayal log
+        if: always() && steps.mine.outputs.lines == '1'
+        run: tail -30 "$HOME/kayal.log" || true
+
+  pictures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120  # a film with a cast draws on this CPU (FLUX.2-klein: about 1.5 to 3 minutes a picture)
+    env:
+      FASTSD_REV: 10ed947f16cd35479a1d202be4e1309e243fd767
+    strategy:
+      matrix:
+        part: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - name: ffmpeg cache
+        uses: actions/cache@v4
+        with:
+          path: ~/ffmpeg-static
+          key: ffmpeg-static-btbn-n8.1-v1
+      - name: ffmpeg (one self-contained build, needs no system libraries)
+        run: |
+          if [ ! -x "$HOME/ffmpeg-static/bin/ffmpeg" ]; then
+            mkdir -p "$HOME/ffmpeg-static"
+            curl -fsSL https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n8.1-latest-linux64-gpl-8.1.tar.xz | tar -xJ --strip-components=1 -C "$HOME/ffmpeg-static"
+          fi
+          echo "$HOME/ffmpeg-static/bin" >> "$GITHUB_PATH"
+          "$HOME/ffmpeg-static/bin/ffmpeg" -hide_banner -version | head -1
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          prune-cache: false  # keep the downloaded wheels (PyTorch and friends) for the next run
+          cache-dependency-glob: "requirements*.lock"
+          cache-suffix: pictures-flux2  # keeps the FLUX.2 venv's wheels too
+      - name: Python packages and token
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          uv venv --python 3.13 .venv && uv pip install --python .venv -r requirements.lock
+          mkdir -p "$SHORTS_CONFIG" && chmod 700 "$SHORTS_CONFIG"
+          [ -n "$HF_TOKEN" ] && printf '%s' "$HF_TOKEN" > "$SHORTS_CONFIG/hf-token" || true
+      - name: Wait for the shot list
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # This runner set itself up while Claude wrote the shot list; it starts the moment the list is saved.
+          for i in $(seq 1 180); do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=$JOB_ID-film" -q '.total_count' | grep -qx 1; then
+              gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n "$JOB_ID-film" -D film-in && break
+            fi
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" -q '.jobs[] | select(.name == "script") | .conclusion' | grep -qE 'failure|cancelled'; then
+              echo "the shot list was not written"; exit 1
+            fi
+            sleep 5
+          done
+          test -f film-in/film.json
+          echo "FILM_GZ_B64=$(gzip -c film-in/film.json | base64 -w0)" >> "$GITHUB_ENV"
+      - name: Does the film have a cast? (recurring characters, drawn with FLUX.2-klein on this CPU)
+        id: cast
+        run: echo "cast=$(python3 -c "import json; f=json.load(open('film-in/film.json')); print(1 if f.get('cast') and f.get('format') in ('story','facts',None,'') else 0)")" >> "$GITHUB_OUTPUT"
+      - name: FLUX.2-klein model cache (4.6 GB, downloaded once)
+        if: steps.cast.outputs.cast == '1'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: klein-4b-int4-ov-v1
+      - name: FLUX.2-klein (FLUX.2-klein-4B int4 OpenVINO, Apache-2.0; FastSD CPU pipeline, MIT)
+        if: steps.cast.outputs.cast == '1'
+        continue-on-error: true  # without it the film still gets its pictures from the usual sources
+        run: |
+          git clone -q https://github.com/rupeshs/fastsdcpu ~/fastsd && git -C ~/fastsd checkout -q "$FASTSD_REV"
+          uv venv -q --python 3.12 ~/klein-env
+          uv pip install -q --python ~/klein-env "torch==2.8.0" --index-url https://download.pytorch.org/whl/cpu
+          uv pip install -q --python ~/klein-env "diffusers==0.37.0" "optimum-intel==2.0.0" "transformers==5.0.0" "openvino==2026.2.0" "accelerate==1.14.0" "numpy==1.26.4" pillow "huggingface_hub>=1.0" hf_xet
+          echo "SHORTS_FLUX2_PY=$HOME/klein-env/bin/python" >> "$GITHUB_ENV"
+          echo "SHORTS_FASTSD=$HOME/fastsd" >> "$GITHUB_ENV"
+          echo "HF_HUB_DISABLE_IMPLICIT_TOKEN=1" >> "$GITHUB_ENV"  # a public model: never the owner's Hugging Face account
+      - name: Draw the cast (machine 0; the others wait for it)
+        if: steps.cast.outputs.cast == '1' && matrix.part == 0
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}  # Gemini first when set (the owner's Google AI Pro credits)
+        run: .venv/bin/python part.py cast "job/$JOB_ID"
+      - uses: actions/upload-artifact@v4
+        if: steps.cast.outputs.cast == '1' && matrix.part == 0
+        with:
+          name: cast
+          path: cache/pictures/cast-*.png
+          retention-days: 1
+          if-no-files-found: warn
+      - name: Wait for the cast
+        if: steps.cast.outputs.cast == '1' && matrix.part != 0
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # up to 25 minutes; without it this machine's pictures come from the usual sources
+          for i in $(seq 1 300); do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=cast" -q '.total_count' | grep -qx 1; then
+              gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n cast -D cache/pictures && break
+            fi
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" -q '.jobs[] | select(.name == "pictures (0)") | .conclusion' | grep -qE 'failure|cancelled|success'; then
+              echo "machine 0 ended without the cast"; break
+            fi
+            sleep 5
+          done
+          ls cache/pictures 2>/dev/null || true
+      - name: Make the pictures
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: .venv/bin/python part.py pictures ${{ matrix.part }} 3 "job/$JOB_ID"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pictures-${{ matrix.part }}
+          path: |
+            cache/pictures/*.jpg
+            cache/pictures/f2-*.src
+          retention-days: 1
+          if-no-files-found: ignore
+
+  models:
+    # A lesson's 3D objects from the library (the "models" release): built by Claude in code or free CC0. No GPU.
+    needs: script
+    if: needs.script.outputs.format == 'lesson' && needs.script.outputs.nmodels != '0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      FILM_GZ_B64: ${{ needs.script.outputs.film }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch the objects
+        run: python3 lesson/models.py 0 1 models
+      - uses: actions/upload-artifact@v4
+        with:
+          name: models-0
+          path: models/*.glb
+          retention-days: 1
+          if-no-files-found: ignore
+
+  draw:
+    needs: [script, models]
+    if: ${{ !cancelled() && needs.script.result == 'success' && contains(fromJSON('["explainer","lesson","cartoon"]'), needs.script.outputs.format) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      FILM_GZ_B64: ${{ needs.script.outputs.film }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: ffmpeg cache
+        uses: actions/cache@v4
+        with:
+          path: ~/ffmpeg-static
+          key: ffmpeg-static-btbn-n8.1-v1
+      - name: ffmpeg (one self-contained build, needs no system libraries)
+        run: |
+          if [ ! -x "$HOME/ffmpeg-static/bin/ffmpeg" ]; then
+            mkdir -p "$HOME/ffmpeg-static"
+            curl -fsSL https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n8.1-latest-linux64-gpl-8.1.tar.xz | tar -xJ --strip-components=1 -C "$HOME/ffmpeg-static"
+          fi
+          echo "$HOME/ffmpeg-static/bin" >> "$GITHUB_PATH"
+          "$HOME/ffmpeg-static/bin/ffmpeg" -hide_banner -version | head -1
+      - name: System packages
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends fluidsynth fluid-soundfont-gm >/dev/null
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          prune-cache: false  # keep the downloaded wheels (PyTorch and friends) for the next run
+          cache-dependency-glob: "requirements*.lock"
+      - name: Python packages and secrets
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          uv venv --python 3.13 .venv && uv pip install --python .venv -r requirements.lock
+          mkdir -p "$SHORTS_CONFIG" && chmod 700 "$SHORTS_CONFIG"
+          [ -n "$HF_TOKEN" ] && printf '%s' "$HF_TOKEN" > "$SHORTS_CONFIG/hf-token" || true
+          npm install -g @anthropic-ai/claude-code >/dev/null 2>&1 || true
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-hyperframes-0.9.40-${{ runner.os }}
+      - name: The lesson's 3D models
+        if: needs.script.outputs.format == 'lesson'
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: models-*
+          path: job/${{ inputs.job_id }}/project/assets
+          merge-multiple: true
+      - name: Browser automation (lesson scenes are checked in Chrome)
+        if: needs.script.outputs.format == 'lesson'
+        run: |
+          uv pip install -q --python .venv "playwright==1.55.0"
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"  # python3 check.py (Claude's checks) runs in this venv
+      - name: Draw the scenes (Claude, while the voice is made)
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: .venv/bin/python part.py draw "job/$JOB_ID"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: drawn
+          path: |
+            job/${{ inputs.job_id }}/project/
+            !job/${{ inputs.job_id }}/project/node_modules/
+            !job/${{ inputs.job_id }}/project/still-*.jpg
+            !job/${{ inputs.job_id }}/project/episodes/*/stills/
+            !job/${{ inputs.job_id }}/project/episodes/*/out/
+          retention-days: 1
+          include-hidden-files: true
+
+  prepare:
+    needs: [script, voice, pictures, draw]
+    if: ${{ !cancelled() && needs.script.result == 'success' && needs.pictures.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.voice.result) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      FILM_GZ_B64: ${{ needs.script.outputs.film }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: ffmpeg cache
+        uses: actions/cache@v4
+        with:
+          path: ~/ffmpeg-static
+          key: ffmpeg-static-btbn-n8.1-v1
+      - name: ffmpeg (one self-contained build, needs no system libraries)
+        run: |
+          if [ ! -x "$HOME/ffmpeg-static/bin/ffmpeg" ]; then
+            mkdir -p "$HOME/ffmpeg-static"
+            curl -fsSL https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n8.1-latest-linux64-gpl-8.1.tar.xz | tar -xJ --strip-components=1 -C "$HOME/ffmpeg-static"
+          fi
+          echo "$HOME/ffmpeg-static/bin" >> "$GITHUB_PATH"
+          "$HOME/ffmpeg-static/bin/ffmpeg" -hide_banner -version | head -1
+      - name: System packages
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends fluidsynth fluid-soundfont-gm >/dev/null
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          prune-cache: false  # keep the downloaded wheels (PyTorch and friends) for the next run
+          cache-dependency-glob: "requirements*.lock"
+      - name: Python packages and secrets
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          uv venv --python 3.13 .venv && uv pip install --python .venv -r requirements.lock
+          mkdir -p "$SHORTS_CONFIG" && chmod 700 "$SHORTS_CONFIG"
+          [ -n "$HF_TOKEN" ] && printf '%s' "$HF_TOKEN" > "$SHORTS_CONFIG/hf-token" || true
+          npm install -g @anthropic-ai/claude-code >/dev/null 2>&1 || true
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-hyperframes-0.9.40-${{ runner.os }}
+      - name: Voice lines from the voice runners
+        if: inputs.voice == 'g'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: voice-*
+          path: cache/pieces
+          merge-multiple: true
+      - name: Pictures from the pictures runner
+        uses: actions/download-artifact@v4
+        with:
+          pattern: pictures-*
+          path: cache/pictures
+          merge-multiple: true
+      - name: Scenes drawn during the voice (explainer, lesson, cartoon)
+        if: needs.draw.result == 'success'
+        uses: actions/download-artifact@v4
+        with:
+          name: drawn
+          path: job/${{ inputs.job_id }}/project
+      - name: Kokoro model cache
+        if: needs.script.outputs.lang == 'en'
+        uses: actions/cache@v4
+        with:
+          path: ~/kokoro
+          key: kokoro-onnx-model-v1.0
+      - name: Kokoro English voice (Kokoro-82M, Apache-2.0)
+        if: needs.script.outputs.lang == 'en'
+        run: |
+          mkdir -p ~/kokoro && cd ~/kokoro
+          for f in kokoro-v1.0.onnx voices-v1.0.bin; do
+            [ -s "$f" ] || curl -fsSL -o "$f" "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/$f"
+          done
+          ls -la
+      - name: Prepare the film
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          SHORTS_VOICE_SPACE: ${{ inputs.voice == 'kayal' && secrets.SHORTS_VOICE_SPACE || '' }}
+          SHORTS_BACKUP_VOICE: ${{ inputs.voice == 'g' && '1' || '' }}
+        run: |
+          echo "voice sentences ready: $(ls cache/pieces 2>/dev/null | wc -l), pictures ready: $(ls cache/pictures | wc -l)"
+          .venv/bin/python part.py prepare "job/$JOB_ID"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: project
+          path: |
+            job/${{ inputs.job_id }}/project/
+            job/${{ inputs.job_id }}/prepared.json
+            !job/${{ inputs.job_id }}/project/node_modules/
+            !job/${{ inputs.job_id }}/project/episodes/*/stills/
+            !job/${{ inputs.job_id }}/project/episodes/*/out/
+            !job/${{ inputs.job_id }}/project/episodes/*/audio/
+            !job/${{ inputs.job_id }}/project/episodes/*/cache/
+          retention-days: 1
+          include-hidden-files: false
+
+  render:
+    needs: [script, prepare]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' }}  # draw is skipped for picture films; that must not skip this
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      FILM_GZ_B64: ${{ needs.script.outputs.film }}
+    strategy:
+      matrix:
+        part: ${{ fromJSON(needs.script.outputs.parts) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tell the studio
+        if: matrix.part == 0 && env.CHANNEL == 'ktd'
+        env:
+          STUDIO_URL: ${{ secrets.STUDIO_URL }}
+        run: |
+          curl -fsS -m 20 -X POST "$STUDIO_URL?p=/gh/render" -H 'Content-Type: application/json' -d "{\"job\":\"$JOB_ID\",\"run\":\"$GITHUB_RUN_ID\",\"step\":\"render\"}" >/dev/null || true
+      - name: ffmpeg cache
+        uses: actions/cache@v4
+        with:
+          path: ~/ffmpeg-static
+          key: ffmpeg-static-btbn-n8.1-v1
+      - name: ffmpeg (one self-contained build, needs no system libraries)
+        run: |
+          if [ ! -x "$HOME/ffmpeg-static/bin/ffmpeg" ]; then
+            mkdir -p "$HOME/ffmpeg-static"
+            curl -fsSL https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n8.1-latest-linux64-gpl-8.1.tar.xz | tar -xJ --strip-components=1 -C "$HOME/ffmpeg-static"
+          fi
+          echo "$HOME/ffmpeg-static/bin" >> "$GITHUB_PATH"
+          "$HOME/ffmpeg-static/bin/ffmpeg" -hide_banner -version | head -1
+      - name: System packages
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends fonts-noto-core >/dev/null
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          prune-cache: false  # keep the downloaded wheels (PyTorch and friends) for the next run
+          cache-dependency-glob: "requirements*.lock"
+      - name: Python packages
+        run: uv venv --python 3.13 .venv && uv pip install --python .venv -r requirements.lock
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.npm
+            ~/.cache/hyperframes
+            ~/.cache/puppeteer
+          key: hyperframes-0.9.40-${{ runner.os }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: project
+          path: job/${{ inputs.job_id }}
+      - name: Browser automation (lesson)
+        if: needs.script.outputs.format == 'lesson'
+        run: uv pip install -q --python .venv "playwright==1.55.0"
+      - name: Render my stretch
+        run: .venv/bin/python part.py chunk ${{ matrix.part }} "${{ needs.script.outputs.nparts }}" "job/$JOB_ID"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chunk-${{ matrix.part }}
+          path: |
+            job/${{ inputs.job_id }}/chunk-${{ matrix.part }}.mp4
+            job/${{ inputs.job_id }}/block-*.mp4
+          retention-days: 1
+
+  join:
+    needs: [script, render]
+    if: ${{ !cancelled() && needs.render.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      FILM_GZ_B64: ${{ needs.script.outputs.film }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tell the studio
+        if: env.CHANNEL == 'ktd'
+        env:
+          STUDIO_URL: ${{ secrets.STUDIO_URL }}
+        run: |
+          curl -fsS -m 20 -X POST "$STUDIO_URL?p=/gh/render" -H 'Content-Type: application/json' -d "{\"job\":\"$JOB_ID\",\"run\":\"$GITHUB_RUN_ID\",\"step\":\"preview\"}" >/dev/null || true
+      - name: ffmpeg cache
+        uses: actions/cache@v4
+        with:
+          path: ~/ffmpeg-static
+          key: ffmpeg-static-btbn-n8.1-v1
+      - name: ffmpeg (one self-contained build, needs no system libraries)
+        run: |
+          if [ ! -x "$HOME/ffmpeg-static/bin/ffmpeg" ]; then
+            mkdir -p "$HOME/ffmpeg-static"
+            curl -fsSL https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n8.1-latest-linux64-gpl-8.1.tar.xz | tar -xJ --strip-components=1 -C "$HOME/ffmpeg-static"
+          fi
+          echo "$HOME/ffmpeg-static/bin" >> "$GITHUB_PATH"
+          "$HOME/ffmpeg-static/bin/ffmpeg" -hide_banner -version | head -1
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          prune-cache: false  # keep the downloaded wheels (PyTorch and friends) for the next run
+          cache-dependency-glob: "requirements*.lock"
+      - name: Python packages
+        run: uv venv --python 3.13 .venv && uv pip install --python .venv -r requirements.lock
+      - uses: actions/download-artifact@v4
+        with:
+          name: project
+          path: job/${{ inputs.job_id }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: chunk-*
+          path: job/${{ inputs.job_id }}
+          merge-multiple: true
+      - name: Join the stretches
+        run: |
+          echo "$FILM_GZ_B64" | base64 -d | gunzip > "job/$JOB_ID/film.json"
+          .venv/bin/python part.py join "${{ needs.script.outputs.nparts }}" "job/$JOB_ID"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.job_id }}-video
+          path: job/${{ inputs.job_id }}/video.mp4
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.job_id }}-preview
+          path: job/${{ inputs.job_id }}/preview.mp4
+          retention-days: 30
+      - name: Thumbnail (a failure here never stops the video)
+        continue-on-error: true
+        run: |
+          uv pip install -q --python .venv "playwright==1.55.0"
+          .venv/bin/python -m shorts.thumb "job/$JOB_ID"
+      - uses: actions/upload-artifact@v4
+        id: thumb
+        continue-on-error: true
+        with:
+          name: ${{ inputs.job_id }}-thumb
+          path: job/${{ inputs.job_id }}/thumb.jpg
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: Tell the studio it is ready
+        if: env.CHANNEL == 'ktd'
+        env:
+          STUDIO_URL: ${{ secrets.STUDIO_URL }}
+          THUMB_ARTIFACT: ${{ steps.thumb.outputs.artifact-id }}
+        run: .venv/bin/python brain.py done "job/$JOB_ID"
+      # Claude watches the finished video and answers the studio (upload, re-edit once with a fix, or hold back).
+      # continue-on-error: a problem in the check itself must never fail the render.
+      - name: Claude Code (for the quality check)
+        continue-on-error: true
+        run: npm install -g @anthropic-ai/claude-code >/dev/null 2>&1
+      - name: Quality check
+        if: env.CHANNEL == 'ktd'
+        continue-on-error: true
+        timeout-minutes: 25
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          STUDIO_URL: ${{ secrets.STUDIO_URL }}
+        run: python3 qa.py "job/$JOB_ID"
+      # Another channel (no studio): upload details + quality check in result.json; n8n posts only if it says upload.
+      - uses: actions/download-artifact@v4
+        if: env.CHANNEL != 'ktd'
+        with:
+          name: ${{ inputs.job_id }}-film
+          path: job-story
+      - name: Upload details and quality check (other channel)
+        if: env.CHANNEL != 'ktd'
+        timeout-minutes: 25
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          cp job-story/story.json "job/$JOB_ID/story.json"
+          .venv/bin/python channel.py done "$CHANNEL" "job/$JOB_ID"
+      - uses: actions/upload-artifact@v4
+        if: env.CHANNEL != 'ktd'
+        with:
+          name: ${{ inputs.job_id }}-result
+          path: job/${{ inputs.job_id }}/result.json
+          retention-days: 30
+
+  report:
+    needs: [script, voice, pictures, draw, prepare, render, join]
+    if: always() && needs.join.result != 'success' && (inputs.channel || 'ktd') == 'ktd'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Tell the studio what went wrong
+        env:
+          STUDIO_URL: ${{ secrets.STUDIO_URL }}
+          NEEDS: ${{ toJSON(needs) }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python3 - <<'EOF'
+          import json, os, urllib.request
+          needs = json.loads(os.environ["NEEDS"])
+          names = {"script": "writing the shot list", "voice": "the voice", "pictures": "the pictures",
+                   "draw": "drawing the scenes", "prepare": "putting the film together", "render": "rendering", "join": "the final check"}
+          bad = [k for k in names if needs.get(k, {}).get("result") == "failure"]
+          if bad:
+              body = {"ok": False, "error": f"{names[bad[0]]} failed on GitHub. Details: {os.environ['RUN']}"}
+          else:
+              body = {"ok": False, "cancelled": True, "error": "the render was stopped"}
+          body["job"] = os.environ["JOB_ID"]
+          body["run"] = os.environ["GITHUB_RUN_ID"]  # a replaced run's report is ignored
+          req = urllib.request.Request(os.environ["STUDIO_URL"] + "?p=/gh/render", data=json.dumps(body).encode(),
+                                       headers={"Content-Type": "application/json"}, method="POST")
+          print(urllib.request.urlopen(req, timeout=60).read()[:200])
+          EOF
