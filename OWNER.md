@@ -23,7 +23,8 @@ Track subscribers, views per video and watch time every week, and steer toward w
   writes rows (channel `mtn`) into the n8n table channel_replies; n8n "Other channels comments: send queued replies"
   posts them every 2 minutes. Hourly Claude task "Map The News + Cheese Pull Club: reply to comments".
 - n8n "Map The News: studio" starts `.github/workflows/render.yml` in this repo (channel `worldpulse`).
-  `channel.py film` picks the best story of the day that was not posted before (`channels/worldpulse/news.md` rules),
+  `channel.py film` has Claude find today's top stories with web search (the free RSS feeds in `shorts/pipeline.py`
+  only if search fails) and picks the best one not posted before (`channels/worldpulse/news.md` rules),
   writes the plan (`plan.md`) and shot list; the renderer makes the video; `channel.py done` writes the upload details
   and the quality check into `result.json`.
 - n8n posts to YouTube by itself 15 minutes after the check says ok or minor (config `"upload": true`), unless Abu

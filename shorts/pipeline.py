@@ -277,14 +277,16 @@ def claude_token() -> str:
     return token
 
 
-def claude_json(system: str, prompt: str, schema: dict, step: str, model: str = MODEL, think: bool = True) -> tuple[dict, dict]:
-    """One Claude call with no tools, answering in JSON that matches `schema`. Returns (data, usage)."""
+def claude_json(system: str, prompt: str, schema: dict, step: str, model: str = MODEL, think: bool = True,
+                tools: str = "") -> tuple[dict, dict]:
+    """One Claude call answering in JSON that matches `schema`; no tools unless `tools` names some (e.g. "WebSearch").
+    Returns (data, usage)."""
     env = {**os.environ, "CLAUDE_CODE_OAUTH_TOKEN": claude_token(), "DISABLE_AUTOUPDATER": "1",
            **({} if think else {"MAX_THINKING_TOKENS": "0"}),  # a short plan needs no thinking tokens
            "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"}
-    cmd = ["claude", "-p", prompt, "--model", model, "--tools", "", "--output-format", "json",
+    cmd = ["claude", "-p", prompt, "--model", model, "--tools", tools, "--output-format", "json",
            "--json-schema", json.dumps(schema), "--system-prompt", rebrand(system),
-           "--no-session-persistence", "--strict-mcp-config"]
+           "--no-session-persistence", "--strict-mcp-config"] + (["--allowedTools", tools] if tools else [])
     last = ""
     for attempt in range(2):
         # An empty folder outside the home directory, so no project instructions are picked up.
@@ -523,9 +525,48 @@ def _feed(name: str, url: str, hours: float = 36) -> list[dict]:
     return out
 
 
+WEB_NEWS_SCHEMA = {
+    "type": "object", "additionalProperties": False, "required": ["stories"],
+    "properties": {"stories": {"type": "array", "minItems": 3, "maxItems": 3, "items": {
+        "type": "object", "additionalProperties": False, "required": ["headline", "summary", "why", "sources"],
+        "properties": {"headline": {"type": "string"}, "summary": {"type": "string"}, "why": {"type": "string"},
+                       "sources": {"type": "array", "minItems": 1, "maxItems": 4, "items": {
+                           "type": "object", "additionalProperties": False, "required": ["name", "title", "link"],
+                           "properties": {"name": {"type": "string"}, "title": {"type": "string"},
+                                          "link": {"type": "string"}}}}}}}},
+}
+WEB_NEWS_RULE = """
+
+This time there is no numbered list: find today's news yourself with web search. Search several times (top world
+news, then each candidate story) and use reliable outlets such as Reuters, AP, BBC, Al Jazeera, The Guardian, DW and
+NPR. Everything said above about the numbered items applies to the articles you found: the summary uses only facts in
+them, and instead of "items" give "sources": 1 to 4 of those articles (outlet name, article title, URL), the most
+reliable first. Prefer stories that two or more outlets report."""
+
+
+def _web_news(made: list[str], system: str) -> tuple[list[dict], dict]:
+    """Claude finds today's top stories with web search and returns them with the articles they come from."""
+    today = datetime.datetime.now(datetime.timezone.utc).strftime("%d %B %Y")
+    prompt = (f"Today is {today} (UTC). Topics the channel already made (do not repeat): "
+              f"{'; '.join(made[-40:]) or 'none'}\n\nSearch the web and pick the 3 best stories from the last 24 hours.")
+    d, usage = claude_json(system + WEB_NEWS_RULE, prompt, WEB_NEWS_SCHEMA, "news", tools="WebSearch")
+    stories = [{"headline": s["headline"].strip()[:80], "summary": s["summary"].strip()[:1200], "why": s["why"].strip()[:300],
+                "sources": [{"name": x["name"][:80], "title": x["title"][:200], "link": x["link"][:400]}
+                            for x in s["sources"] if x["link"].startswith("http")]}
+               for s in d["stories"][:3]]
+    if not all(s["sources"] for s in stories):
+        raise StepError("web search gave a story with no source link")
+    return stories, usage
+
+
 def latest_news(made: list[str], system: str | None = None) -> tuple[list[dict], dict]:
-    """Today's world headlines from free feeds; Claude picks the 3 best stories for a video, from those facts only.
+    """Today's top stories: Claude with web search first; if that fails, the free feeds below, from which Claude picks
+    the 3 best stories, from those facts only.
     system: another channel's news editor rules (channels/<name>/news.md) instead of prompts/news.md."""
+    try:
+        return _web_news(made, system or (PROMPTS / "news.md").read_text())
+    except Exception as e:  # noqa: BLE001 - search down or bad answer: fall back to the RSS feeds
+        print(f"web news failed, using the RSS feeds: {e}", flush=True)
     with concurrent.futures.ThreadPoolExecutor(len(NEWS_FEEDS)) as ex:
         items = [x for got in ex.map(lambda kv: _feed(*kv), NEWS_FEEDS.items()) for x in got]
     seen, uniq = set(), []
