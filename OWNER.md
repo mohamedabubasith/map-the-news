@@ -16,8 +16,7 @@ Track subscribers, views per video and watch time every week, and steer toward w
 
 ## How the channel runs (Dec 2026)
 
-- At most 2 stories a day (IST), one per scheduled run (config `daily_max`; `render.yml` refuses a third new story).
-  A dropped or failed video is remade (same job id, same story, improved) and posted, never replaced by a new story.
+- One neutral English world-news Short a day, under a minute, one story.
 - Claude scheduled task "Map The News: make and supervise videos" (11:26 and 16:26 IST) starts n8n "Map The News:
   studio", watches `render.yml` in this repo, fixes code bugs and re-runs, then reports. n8n's own timer is parked.
 - Comments (YouTube): n8n "Other channels comments: fetch new (read-only)" lists new comments; Claude decides and
