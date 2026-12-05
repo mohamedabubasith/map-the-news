@@ -28,6 +28,11 @@ on:
         required: false
         default: worldpulse
         type: string
+      fix:
+        description: "Other channels: the quality check's problems from the last run; this run remakes the same story fixing them (once)"
+        required: false
+        default: ""
+        type: string
       voice:
         description: "g = IndicF5 with the storytelling clip, on these runners' CPUs; kayal = Maya 2 on the HF GPU Space"
         required: false
@@ -37,7 +42,7 @@ on:
 
 permissions:
   contents: read
-  actions: read  # the last run's shot list, for an edit or a retry
+  actions: write  # read the last run's shot list (edit, retry, remake); start the one remake after a failed check
 
 concurrency:
   group: render-${{ inputs.job_id }}
@@ -90,6 +95,7 @@ jobs:
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           STUDIO_URL: ${{ secrets.STUDIO_URL }}
+          FIX: ${{ inputs.fix }}
         run: |
           if [ "$CHANNEL" = ktd ]; then
             python3 brain.py film "${{ inputs.req }}" "job/$JOB_ID"
@@ -671,6 +677,26 @@ jobs:
           name: ${{ inputs.job_id }}-result
           path: job/${{ inputs.job_id }}/result.json
           retention-days: 30
+      # The check found problems (minor or major) on the first try: remake the same story once with them as the fix.
+      # The remake has the same job id, so n8n follows it (newest "render <job>" run) and only the fixed video reaches
+      # Telegram; it also cancels this run (same concurrency group), which is done by then.
+      - name: Remake once with the check's fix (other channel)
+        if: env.CHANNEL != 'ktd' && inputs.fix == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - > fix.txt <<'EOF'
+          import json, os
+          q = json.load(open(f"job/{os.environ['JOB_ID']}/result.json")).get("qa") or {}
+          if q.get("verdict") in ("minor", "major") and q.get("problems"):
+              print(((q.get("fix") or "") + " Problems: " + "; ".join(q["problems"]))[:3000])
+          EOF
+          if [ -s fix.txt ]; then
+            echo "remaking with: $(cat fix.txt)"
+            gh workflow run render.yml -R "$GITHUB_REPOSITORY" -f job_id="$JOB_ID" -f req=- -f channel="$CHANNEL" \
+              -f prev_run="$GITHUB_RUN_ID" -f fix="$(cat fix.txt)"
+            sleep 30
+          fi
 
   report:
     needs: [script, voice, pictures, draw, prepare, render, join]

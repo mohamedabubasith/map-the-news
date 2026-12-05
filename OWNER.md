@@ -27,6 +27,9 @@ Track subscribers, views per video and watch time every week, and steer toward w
   only if search fails) and picks the best one not posted before (`channels/worldpulse/news.md` rules),
   writes the plan (`plan.md`) and shot list; the renderer makes the video; `channel.py done` writes the upload details
   and the quality check into `result.json`.
+- If the check finds problems (minor or major), the run remakes the same story once by itself with those problems as the
+  fix (`render.yml` input `fix`, same job id); n8n follows the remake and only the fixed video goes to Telegram. The
+  remake is checked again and posts only if it passes.
 - n8n posts to YouTube by itself 15 minutes after the check says ok or minor (config `"upload": true`), unless Abu
   taps Drop (state in the n8n table mtn_uploads), then starts `posted.yml` to
   log the video in `channels/worldpulse/posted.jsonl`.

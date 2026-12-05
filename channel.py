@@ -10,6 +10,7 @@ result.json, and only when the channel's config says "upload": true and the qual
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -43,7 +44,9 @@ def pick_story(name: str) -> dict:
 def film(name: str, job: Path) -> None:
     cfg = config(name)
     job.mkdir(parents=True, exist_ok=True)
-    story = pick_story(name)
+    fix = os.environ.get("FIX", "").strip()  # a remake: what the last version's quality check found
+    prev = Path("prev/story.json")  # render.yml downloads the last run's story when it remakes
+    story = json.loads(prev.read_text()) if fix and prev.exists() else pick_story(name)
     src = "\n".join(f"- {x['name']}: {x['title']} ({x['link']})" for x in story["sources"])
     plan, _ = p.claude_json((ROOT / name / "plan.md").read_text(),
                             f"Story: {story['headline']}\n\nSummary:\n{story['summary']}\n\nSources:\n{src}",
@@ -53,6 +56,9 @@ def film(name: str, job: Path) -> None:
     plan["notes"] = (plan.get("notes", "") + f"\nThis is {cfg['name']}, a neutral English news channel, not Know This "
                      f"Daily. Use only these facts: {story['summary']} Sources: "
                      + "; ".join(x["name"] for x in story["sources"]) + ".").strip()
+    if fix:
+        plan["notes"] += ("\nThis is a remake: the first version of this video failed the quality check. Fix every one of "
+                          f"these problems and do not repeat them: {fix}")
     f, _ = p.write_film(plan)
     f["lang"] = cfg["lang"]
     (job / "story.json").write_text(json.dumps(story, ensure_ascii=False, indent=1))
