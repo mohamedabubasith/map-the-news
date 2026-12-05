@@ -1462,13 +1462,45 @@ def make_english(film: dict, job: Path, log=print) -> dict:
 
 # ---------------------------------------------------------------- timing and assembly
 
+# A caption never ends on one of these (it would read as a cut-off phrase: "Nvidia's boss Jensen Huang just").
+_WEAK = set("a an the of to in on at by for from with and or but as that which who whose where when than then its his "
+            "her their our your my this these those is are was were be been has have had will would can could just not "
+            "no very more most into over about after before near up".split())
+
+
 def split_words(text: str, limit: int = 6) -> list[str]:
+    """Subtitle chunks of about `limit` words that end where a phrase ends: at . , ; : ! ? first, never on a weak word
+    (the, of, and, just...). Short sentences stay whole."""
     words = (text or "").split()
     if not words:  # a line with no words (an empty caption) has no subtitle chunks
         return []
-    n = max(1, round(len(words) / limit + 0.49))
-    size = -(-len(words) // n)
-    return [" ".join(words[i:i + size]) for i in range(0, len(words), size)]
+    chunks, cur = [], []
+    for k, w in enumerate(words):
+        cur.append(w)
+        rest = len(words) - k - 1
+        stop = w[-1] in ".!?;:" or (w[-1] in ",)" and len(cur) >= 2)
+        if rest == 0 or (stop and len(cur) >= 2 and rest != 1):
+            chunks.append(cur)
+            cur = []
+        elif len(cur) >= limit + 2 or (len(cur) >= limit and rest > 2):
+            # too long with no punctuation: cut after the last strong word, keeping at least 2 words on each side
+            cut = len(cur)
+            while cut > 2 and cur[cut - 1].lower().strip(",.\"'") in _WEAK:
+                cut -= 1
+            chunks.append(cur[:cut])
+            cur = cur[cut:]
+    if cur:
+        if chunks and len(cur) == 1:
+            chunks[-1].append(cur[0])
+        else:
+            chunks.append(cur)
+    merged = []  # join short neighbours ("On Friday," + "4 December,") while they still fit
+    for c in chunks:
+        if merged and (len(merged[-1]) < 3 or len(c) < 3) and len(merged[-1]) + len(c) <= limit + 1:
+            merged[-1] = merged[-1] + c
+        else:
+            merged.append(c)
+    return [" ".join(c) for c in merged]
 
 
 def timeline(film: dict, lengths: list[float]) -> dict:
