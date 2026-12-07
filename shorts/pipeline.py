@@ -19,6 +19,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -1718,7 +1719,7 @@ def render(project: Path, out: Path) -> float:
 AUTHOR = HERE / "author"
 AUTHOR_MODEL = os.environ.get("SHORTS_AUTHOR_MODEL", "sonnet")
 AUTHOR_MINUTES = int(os.environ.get("SHORTS_AUTHOR_MINUTES", "80"))
-KIT = ("build.py", "lib.js", "hf", "example-scene.txt")
+KIT = ("build.py", "lib.js", "hf", "example-scene.txt", "layout.py")
 # The illustrator may only write scenes: the kit, the clock and anything outside the project stay as they are.
 AUTHOR_DENY = [f"{t}(./{n})" for t in ("Edit", "Write") for n in (*KIT, "timing.json", "brief.json", "index.html")]
 
@@ -1747,7 +1748,7 @@ def _opencode_author(project: Path, prompt: str, step: str) -> dict:
     """The free OpenCode agent works in `project` with the same rules (AUTHOR.md), the build script and ./hf only."""
     (project / "opencode.json").write_text(json.dumps({
         "$schema": "https://opencode.ai/config.json",
-        "permission": {"edit": "allow", "webfetch": "deny", "bash": {"*": "deny", "python3 build.py": "allow", "./hf *": "allow"}},
+        "permission": {"edit": "allow", "webfetch": "deny", "bash": {"*": "deny", "python3 build.py": "allow", "python3 layout.py": "allow", "./hf *": "allow"}},
     }))
     rules = (AUTHOR / "AUTHOR.md").read_text()
     t0 = time.monotonic()
@@ -1767,7 +1768,8 @@ def _claude_author_run(project: Path, prompt: str, step: str) -> dict:
            "CI": "1", "SHORTS_HYPERFRAMES": HYPERFRAMES}
     cmd = ["claude", "-p", prompt, "--model", AUTHOR_MODEL, "--append-system-prompt", (AUTHOR / "AUTHOR.md").read_text(),
            "--output-format", "json", "--permission-mode", "acceptEdits", "--no-session-persistence", "--strict-mcp-config",
-           "--allowedTools", "Read", "Write", "Edit", "Glob", "Grep", "Bash(python3 build.py)", "Bash(./hf:*)", "Bash(./hf *)",
+           "--allowedTools", "Read", "Write", "Edit", "Glob", "Grep", "Bash(python3 build.py)", "Bash(python3 layout.py)",
+           "Bash(./hf:*)", "Bash(./hf *)",
            "--disallowedTools", *AUTHOR_DENY, "WebFetch", "WebSearch", "Agent"]
     with tempfile.TemporaryFile("w+") as so, tempfile.TemporaryFile("w+") as se:
         proc = subprocess.Popen(cmd, cwd=project, env=env, stdout=so, stderr=se, text=True)
@@ -1852,8 +1854,39 @@ def author_film(film: dict, plan_t: dict, work: Path, project: Path, log=print) 
         fix = _claude_author(project, "The build or the HyperFrames lint reports errors. Fix them in the scenes, rebuild, "
                              "and check again:\n\n" + errors, "draw-fix")
         usage = _add_usage(usage, fix) if usage else fix
+    if usage is not None:  # freshly drawn: words cut off, covered or under the subtitles get one fixing pass
+        lay = _layout_errors(project)
+        if lay:
+            log("fixing the layout")
+            fix = _claude_author(project, "The layout check (python3 layout.py) finds words that are cut off, covered or "
+                                 "outside the safe area. Fix every line in the scenes (move, shrink, re-time, or draw the "
+                                 "covering thing behind the text or elsewhere), keep everything else, then run "
+                                 "python3 build.py && python3 layout.py until it prints layout ok:\n\n" + lay, "layout-fix")
+            usage = _add_usage(usage, fix)
+            errors = _author_errors(project)
+            if errors:  # the fix broke the build: one more repair, as above
+                fix = _claude_author(project, "The build or the HyperFrames lint reports errors. Fix them in the scenes, "
+                                     "rebuild, and check again:\n\n" + errors, "draw-fix")
+                usage = _add_usage(usage, fix)
+                errors = _author_errors(project)
+                if errors:
+                    raise StepError("the drawn film still has errors:\n" + errors[-700:])
+            left = _layout_errors(project)
+            if left:  # not fatal: the quality check looks at the frames and asks for a remake if it matters
+                log("layout still reports:\n" + left[-600:])
     mark.write_text(state)
     return usage
+
+
+def _layout_errors(project: Path) -> str:
+    """The layout check (author/layout.py) on the built scenes: "" when every word is whole and in the safe area."""
+    try:
+        done = subprocess.run([sys.executable, "layout.py"], cwd=project, capture_output=True, text=True, timeout=900)
+    except subprocess.TimeoutExpired:
+        return ""
+    out = (done.stdout + done.stderr).strip()
+    print(out[-400:], flush=True)
+    return out[-3000:] if done.returncode else ""
 
 
 # ---------------------------------------------------------------- the lesson's 3D scenes

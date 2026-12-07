@@ -17,16 +17,25 @@ Track subscribers, views per video and watch time every week, and steer toward w
 ## How the channel runs (Dec 2026)
 
 - One neutral English world-news Short a day, under a minute, one story.
-- Claude scheduled task "Map The News: make and supervise videos" (11:26 and 16:26 IST) starts n8n "Map The News:
-  studio", watches `render.yml` in this repo, fixes code bugs and re-runs, then reports. n8n's own timer is parked.
+- Claude scheduled task "Map The News: make and supervise videos" (8:31, 18:31 and 23:31 IST, working in this repo)
+  starts n8n "Map The News: studio", watches `render.yml` in this repo, fixes code bugs and re-runs, then reports.
+  n8n's own timer is parked.
 - Comments (YouTube): n8n "Other channels comments: fetch new (read-only)" lists new comments; Claude decides and
   writes rows (channel `mtn`) into the n8n table channel_replies; n8n "Other channels comments: send queued replies"
   posts them every 2 minutes. Hourly Claude task "Map The News + Cheese Pull Club: reply to comments".
 - n8n "Map The News: studio" starts `.github/workflows/render.yml` in this repo (channel `worldpulse`).
-  `channel.py film` has Claude find today's top stories with web search (the free RSS feeds in `shorts/pipeline.py`
-  only if search fails) and picks the best one not posted before (`channels/worldpulse/news.md` rules),
-  writes the plan (`plan.md`) and shot list; the renderer makes the video; `channel.py done` writes the upload details
-  and the quality check into `result.json`.
+  `channel.py film` picks the story with `worldnews.py`: Google Trends daily searches in the US, UK, India, Canada
+  and Australia plus the last day's headlines from BBC, Reuters, AP and Al Jazeera; Claude groups them into
+  candidate stories (`channels/worldpulse/news.md` rules, web search for the facts) and plain arithmetic ranks them:
+  55% search interest (biggest matching search per country, log scale), 45% how many of the 4 outlets cover it.
+  Stories already in `posted.jsonl` or with no big-outlet coverage are skipped; the ranking is printed in the log and
+  kept in `story.json` and `result.json` ("pick"). If the feeds give nothing, the old web-search editor picks.
+  Then it writes the plan (`plan.md`) and shot list, and `worldnews.seo` rewrites the title, description, tags and
+  hashtags around the matched Google Trends searches and YouTube autocomplete (hashtags go at the end of the
+  description, because the upload sends only the description). The illustrator draws real named people only as ID
+  plates (`plate()` in `shorts/author/lib.js`) and runs `shorts/author/layout.py`, which flags any word cut by the
+  frame, below y 1130 (subtitles, app buttons), covered or overlapping; the pipeline gives it one fixing pass. The
+  renderer makes the video; `channel.py done` writes the upload details and the quality check into `result.json`.
 - If the check finds problems (minor or major), the run remakes the same story once by itself with those problems as the
   fix (`render.yml` input `fix`, same job id); n8n follows the remake and only the fixed video goes to Telegram. The
   remake is checked again and posts only if it passes.

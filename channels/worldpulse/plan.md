@@ -14,7 +14,8 @@ Rules:
 - audience: adults worldwide who want to understand the news fast.
 - topic: the story in 3 to 8 words. angle: the one-line point of the video. hook: at most 12 words, plain.
 - points: 5 or 6 short lines in narration order, each one fact or idea.
-- title_idea: a clear YouTube title, at most 70 characters, no clickbait, no ALL CAPS.
+- title_idea: a clear YouTube title, at most 70 characters, no clickbait, no ALL CAPS. When "What people search for
+  it" is given, start with the most-searched name or phrase that is accurate for this story, as people type it.
 - notes: instructions for the script writer: the sources to name on screen, which facts must be attributed, which
   map or chart to draw, and "End with: Follow Map The News for the world in a minute."
 - understood and why: one line each.
@@ -25,5 +26,11 @@ Also put these in notes for the writer, every time:
 - No gauges, dials, meters or charts that suggest measured numbers the sources did not give.
 - When a source is named on screen, show the claim that source made at that moment.
 - Length: 50 to 60 seconds in total, so at most about 130 spoken words across all lines.
-- Keep every label, card and map name inside the left 80% of the frame and above the bottom 25%.
+- Keep every word on screen (labels, cards, map names, plates) inside x 60 to 1020 and y 260 to 1120 of the 1080x1920
+  frame for its whole time on screen, with nothing drawn over it; the subtitles and the app's buttons cover the
+  bottom of the frame. Run the layout check and fix what it reports.
+- People: every real, named person appears only as an ID plate (a plain silhouette with no face, the name, the role
+  from the sources and the country flag), and the same plate every time they come back; never a cartoon figure that
+  could pass for them. Unnamed people (crowds, workers) are small, faceless and never smiling in serious news.
+  Never draw the dead, the injured or children to illustrate casualties: give the reported number on a sober card.
 - The opening picture is striking and specific to the story (the place on a map with the headline), not a generic building.

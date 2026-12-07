@@ -9,16 +9,24 @@ Tamil voice and the timing are finished. You draw and animate the picture as rea
 - `timing.json`: the clock. Never edit it. `shots[i]`: `start`/`end` of the shot, `voiceStart`/`voiceEnd` of its line.
 - `lib.js`: helpers (read it). `example-scene.txt`: one finished scene from another film: study how it is built
   (layers, camera group, jointed arm, ambient motion, beats on the voice), do not copy its drawings.
-- `build.py`: assembles the film. `./hf`: the HyperFrames CLI.
+- `build.py`: assembles the film. `layout.py`: checks every word is whole, uncovered and in the safe area. `./hf`: the HyperFrames CLI.
 - You write: `scenes.json` and `scenes/<id>.html`. Captions, the brand mark (top left), the end card, the audio and
   `index.html` are generated: never write them.
 
 ## The film you make
 - Drawn, flat vector illustration in inline SVG: real places, people and objects that read as what they are (a
   kitchen with a pot on a stove, a farmer in a field under a changing sky, a shop with shelves and customers, a
-  machine with a hopper and gears). People are simple stylised figures with heads, bodies, arms (use `reach` for a
-  jointed arm), clothes that fit the place in the story (this is a neutral world-news channel). The object IS the explanation.
+  machine with a hopper and gears). The object IS the explanation.
   Serious news (crashes, wars, deaths, disasters) gets a sober palette and no smiling suns, winks or jokes.
+- Real, named people (leaders, officials, anyone in the news): NEVER draw them as cartoon figures; a generic figure
+  cannot show who is who and can look like a caricature. Show each one ONLY with `plate(parent, {id, x, y, name,
+  role, flag})` from lib.js: a plain silhouette with no face, the full name, the role exactly as the brief gives it,
+  and the country's flag as stripes (Israel ["#fff","#0038b8","#fff"]; give two people of the same country a different
+  `ring` colour). Use the same plate (same id prefix, place and colours) every time that person comes back; a quote
+  is a speech bubble or a source card pointing at their plate. Two people talking = two plates facing each other.
+- Unnamed people (crowds, workers, soldiers): small, simple, faceless figures in neutral poses, never smiling in
+  serious news, never the main subject. Never draw the dead, the injured or children to illustrate casualties: show
+  the reported number on a sober card instead.
 - NEVER: emoji, icon-in-a-box, rows of cards, labelled boxes joined by arrows, bullet lists, slides of text,
   particles/snow, grids, glows, gradients-as-decoration, stock "tech" backgrounds.
 - Each scene is a full-bleed coloured world with its own rich background and 4 to 6 colours; big confident shapes.
@@ -62,6 +70,10 @@ Tamil voice and the timing are finished. You draw and animate the picture as rea
   - Numbers on screen are the facts from the brief only, with their unit ("138 times", "50 km").
   - After writing a scene, snapshot its frames at each card's middle and at the end, and check every word: whole,
     readable, not covered, not cut by the frame.
+- Every word on screen (cards, labels, plates, map names, dates, calendar rows, timeline entries) stays inside
+  x 60-1020 and y 260-1120 for its WHOLE time on screen, including during camera moves: a word inside the camera
+  group moves with it, so check it at the end of every push or pan. Nothing is ever drawn over a word: a desk, plane,
+  ship, arrow or another card goes behind it (earlier in the SVG) or around it. Below y 1130 there are no words at all.
 - Safe band: nothing important above y 168 or below y 1330. The brand mark occupies x 48-470, y 182-246: keep
   heads and key objects out of it. Subtitles occupy y 1146-1330, x 60-1020: keep faces, hands and key objects above
   y 1130; below it only ground, floor, furniture, texture. Below 1330 the app's own buttons cover the frame: fill
@@ -113,10 +125,11 @@ Tamil voice and the timing are finished. You draw and animate the picture as rea
    `./hf snapshot --composition <id> --frames 4 -o snaps/<id> .` and Read the PNGs it lists.
 3. Fix what you see: empty halves, things under the brand mark or the subtitles, parts visible too early, shapes
    that do not read as the thing, a frame with nothing moving, text overlapping, a word cut by the frame edge.
-4. When all scenes exist: `python3 build.py && ./hf check --json .` and fix every error (a
+4. When all scenes exist: `python3 build.py && python3 layout.py` and fix every `LAYOUT:` line (a word cut by the
+   frame, below y 1130, covered, or overlapping another word) until it prints `layout ok`. Then `./hf check --json .` and fix every error (a
    `timeline_track_too_dense` warning on captions is expected). Then `./hf snapshot --review -o snaps/review .` and
    Read the sheets (`review-beats.jpg`, the `review-seam-*.jpg` strips around each cut). Do one full look-and-fix
    pass over the whole film.
 5. Finish by writing `DONE.md`: one line per scene on what is drawn, and what is still weak. Do not render; the
    pipeline renders.
-Only these commands are available: `python3 build.py`, `./hf ...`. Do not try others.
+Only these commands are available: `python3 build.py`, `python3 layout.py`, `./hf ...`. Do not try others.

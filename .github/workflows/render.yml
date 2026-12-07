@@ -387,11 +387,11 @@ jobs:
           pattern: models-*
           path: job/${{ inputs.job_id }}/project/assets
           merge-multiple: true
-      - name: Browser automation (lesson scenes are checked in Chrome)
-        if: needs.script.outputs.format == 'lesson'
+      - name: Browser automation (lesson scenes and the explainer's layout check run in Chrome)
+        if: needs.script.outputs.format == 'lesson' || needs.script.outputs.format == 'explainer'
         run: |
           uv pip install -q --python .venv "playwright==1.55.0"
-          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"  # python3 check.py (Claude's checks) runs in this venv
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"  # python3 check.py / layout.py (Claude's checks) run in this venv
       - name: Draw the scenes (Claude, while the voice is made)
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}

@@ -20,6 +20,14 @@ from shorts import pipeline as p
 ROOT = Path(__file__).resolve().parent / "channels"
 
 
+NEWS_QA = """
+
+This is a news channel, so also check: every real, named person is shown as a labelled ID plate (name and role),
+never as an unlabelled or generic cartoon figure that could pass for them (a generic figure standing in for a named
+person is a problem; a caricature is major); no smiling figures or cheerful scenes in a story about deaths or
+violence; no word cut off at any edge or hidden under the subtitles or a drawn object; the story is told neutrally."""
+
+
 def config(name: str) -> dict:
     return json.loads((ROOT / name / "config.json").read_text())
 
@@ -29,10 +37,18 @@ def log_of(name: str) -> Path:
 
 
 def pick_story(name: str) -> dict:
-    """Today's best story the channel has not posted (by its own news editor rules)."""
+    """Today's best story the channel has not posted: ranked by worldwide search interest (Google Trends in 5
+    countries) and coverage by BBC, Reuters, AP and Al Jazeera (worldnews.py). If those feeds give nothing, the plain
+    web-search editor (its own rules in news.md) picks instead."""
+    import worldnews
     rows = posted.load(log_of(name))
+    rules = (ROOT / name / "news.md").read_text()
+    try:
+        return worldnews.pick(rows, rules)
+    except worldnews.NoData as e:
+        print(f"trend picker had no data ({e}); using the web-search editor", flush=True)
     made = [r.get("topic") or r.get("title", "") for r in rows]
-    stories, _ = p.latest_news(made, (ROOT / name / "news.md").read_text())
+    stories, _ = p.latest_news(made, rules)
     for s in stories:
         hits = posted.repeats(s["headline"], rows)
         if not hits:
@@ -48,8 +64,12 @@ def film(name: str, job: Path) -> None:
     prev = Path("prev/story.json")  # render.yml downloads the last run's story when it remakes
     story = json.loads(prev.read_text()) if fix and prev.exists() else pick_story(name)
     src = "\n".join(f"- {x['name']}: {x['title']} ({x['link']})" for x in story["sources"])
+    people = "; ".join(f"{x['name']} ({x['role']})" for x in story.get("people", []))
+    searches = ", ".join(story.get("search_terms", []) or story.get("keywords", []))
     plan, _ = p.claude_json((ROOT / name / "plan.md").read_text(),
-                            f"Story: {story['headline']}\n\nSummary:\n{story['summary']}\n\nSources:\n{src}",
+                            f"Story: {story['headline']}\n\nSummary:\n{story['summary']}\n\nSources:\n{src}"
+                            + (f"\n\nPeople in the story (name and role, from the sources): {people}" if people else "")
+                            + (f"\n\nWhat people search for it: {searches}" if searches else ""),
                             p.PLAN_SCHEMA, "plan", p.PLAN_MODEL, think=False)
     plan.update(format=cfg["format"], subtitles=cfg["lang"], lang=cfg["lang"], for_kids=False, series="", part=1,
                 category="education")
@@ -59,8 +79,15 @@ def film(name: str, job: Path) -> None:
     if fix:
         plan["notes"] += ("\nThis is a remake: the first version of this video failed the quality check. Fix every one of "
                           f"these problems and do not repeat them: {fix}")
+    if story.get("people"):
+        plan["notes"] += ("\nPeople: show each of these real people only as a labelled ID plate (lib.js plate(): a "
+                          "plain silhouette with the name and role and the country flag), never as a cartoon figure: "
+                          + people + ".")
     f, _ = p.write_film(plan)
     f["lang"] = cfg["lang"]
+    if cfg.get("seo") != "off":
+        import worldnews
+        f = worldnews.seo(f, story)
     (job / "story.json").write_text(json.dumps(story, ensure_ascii=False, indent=1))
     (job / "plan.json").write_text(json.dumps(plan, ensure_ascii=False, indent=1))
     (job / "film.json").write_text(json.dumps(f, ensure_ascii=False, indent=1))
@@ -77,17 +104,21 @@ def done(name: str, job: Path) -> dict:
     sources = "\n".join(f"- {x['name']}: {x['link']}" for x in story["sources"])
     meta["description"] = (meta.get("en_description") or meta["description"]).strip() + (
         f"\n\nSources:\n{sources}\n\nThis video uses AI narration and animated graphics.")
+    tags = [h for h in (meta.get("en_hashtags") or meta.get("hashtags") or []) if h.startswith("#")][:8]
+    if tags:  # the upload sends only the description, so the hashtags go in it (YouTube shows the first 3 above the title)
+        meta["description"] += "\n\n" + " ".join(tags)
     meta["en_description"] = meta["description"]
     meta["title"] = meta["en_title"]
     meta["category_id"] = cfg["category_id"]
     meta["synthetic"] = True  # YouTube: altered or synthetic content
     try:
         qa.SYSTEM = qa.SYSTEM.replace('"Know This Daily"\n(Tamil narration, facts videos)',
-                                      f'"{cfg["name"]}"\n(English narration, neutral world news)')
+                                      f'"{cfg["name"]}"\n(English narration, neutral world news)') + NEWS_QA
         verdict = qa.review(job)
     except Exception as e:  # noqa: BLE001 - no verdict: never upload on its own
         verdict = {"verdict": "error", "problems": [f"the quality check could not run: {e}"], "fix": "", "summary": ""}
-    result = {"channel": name, "job": job.name, "topic": story["headline"], "meta": meta, "qa": verdict,
+    pick = {k: story[k] for k in ("score", "search", "countries", "coverage", "search_terms") if k in story}
+    result = {"channel": name, "job": job.name, "topic": story["headline"], "meta": meta, "qa": verdict, "pick": pick,
               "upload": bool(cfg.get("upload")) and verdict.get("verdict") in ("ok", "minor")}
     (job / "result.json").write_text(json.dumps(result, ensure_ascii=False, indent=1))
     print(json.dumps(result, ensure_ascii=False, indent=1))
