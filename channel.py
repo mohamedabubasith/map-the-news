@@ -81,7 +81,8 @@ def film(name: str, job: Path) -> None:
                           f"these problems and do not repeat them: {fix}")
     if story.get("people"):
         plan["notes"] += ("\nPeople: show each of these real people only as a labelled ID plate (lib.js plate(): a "
-                          "plain silhouette with the name and role and the country flag), never as a cartoon figure: "
+                          "plain silhouette with the name and role, plus the country flag only if the sources give the country and its flag "
+                          "is plain stripes), never as a cartoon figure: "
                           + people + ".")
     f, _ = p.write_film(plan)
     f["lang"] = cfg["lang"]

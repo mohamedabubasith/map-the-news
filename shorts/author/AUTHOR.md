@@ -22,7 +22,9 @@ Tamil voice and the timing are finished. You draw and animate the picture as rea
   cannot show who is who and can look like a caricature. Show each one ONLY with `plate(parent, {id, x, y, name,
   role, flag})` from lib.js: a plain silhouette with no face, the full name, the role exactly as the brief gives it,
   and the country's flag as stripes (Israel ["#fff","#0038b8","#fff"]; give two people of the same country a different
-  `ring` colour). Use the same plate (same id prefix, place and colours) every time that person comes back; a quote
+  `ring` colour). Add `flag` only when the brief states the person's country AND that country's flag is plain stripes;
+  otherwise (US, UK, China, dual nationality, business people with no country given) leave `flag` out, because a
+  striped badge would show a different country's flag (US red-white-blue stripes read as the Netherlands). Use the same plate (same id prefix, place and colours) every time that person comes back; a quote
   is a speech bubble or a source card pointing at their plate. Two people talking = two plates facing each other.
 - Unnamed people (crowds, workers, soldiers): small, simple, faceless figures in neutral poses, never smiling in
   serious news, never the main subject. Never draw the dead, the injured or children to illustrate casualties: show
