@@ -106,3 +106,12 @@ def test_seo_uses_searches_and_keeps_title_rules(monkeypatch):
         return {"title": "SHOCKING news you won't believe!", "description": "", "tags": [], "hashtags": []}, {}
     monkeypatch.setattr(w.p, "claude_json", shouty)
     assert w.seo(dict(film), story)["en_title"] == "Old"
+
+
+def test_suggestions_drop_other_people_sharing_a_first_name(monkeypatch):
+    # run 47977375837: "jessica mcevoy" and friends became tags on the Jessica Lancini story
+    monkeypatch.setattr(w.p, "suggest", lambda q: ["jessica mcevoy", "jessica lancini escape", "brussels prison escape",
+                                                    "belgium", "jessica"])
+    words = w.posted.words("Jessica Lancini escapes Belgian prison near Brussels Belgium")
+    got = w.suggestions(["jessica lancini"], words)
+    assert got == ["jessica lancini escape", "brussels prison escape", "belgium", "jessica"]

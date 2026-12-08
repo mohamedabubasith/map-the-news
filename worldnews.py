@@ -337,7 +337,10 @@ def suggestions(seeds: list[str], story_words: set[str]) -> list[str]:
     """YouTube autocomplete for the story's search seeds, kept only when the phrase is about this story."""
     with concurrent.futures.ThreadPoolExecutor(8) as ex:
         found = [s.lower().strip() for hits in ex.map(p.suggest, seeds[:6]) for s in hits[:6]]
-    return list(dict.fromkeys(s for s in found if posted.words(s) & story_words and len(s) <= 60))
+    def about(s: str) -> bool:  # one shared first name ("jessica mcevoy") is not enough: 2 story words, or all of them
+        w = posted.words(s)
+        return bool(w) and len(w & story_words) >= min(2, len(w))
+    return list(dict.fromkeys(s for s in found if about(s) and len(s) <= 60))
 
 
 def seo(film: dict, story: dict) -> dict:
