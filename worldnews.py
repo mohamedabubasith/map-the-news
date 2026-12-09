@@ -241,7 +241,7 @@ def score(story: dict) -> dict:
 
 def candidates(tr: list[dict], hl: list[dict], made: list[str], rules: str) -> list[dict]:
     today = datetime.datetime.now(datetime.timezone.utc).strftime("%d %B %Y")
-    prompt = (f"Today is {today} (UTC). Topics the channel already made (do not repeat): {'; '.join(made[-40:]) or 'none'}"
+    prompt = (f"Today is {today} (UTC). Topics the channel already made (do not repeat them, and never a follow-up, update or new angle of the same event): {'; '.join(made[-40:]) or 'none'}"
               f"\n\n{_index_block(tr, hl)}\n\nGroup these into candidate stories.")
     try:
         d, _ = p.claude_json(rules + CANDIDATES_RULE, prompt, CANDIDATES_SCHEMA, "news", tools="WebSearch")
@@ -296,7 +296,7 @@ def pick(rows: list[dict], rules: str) -> dict:
         if not s["coverage"]:
             print(f"skip (no major outlet reports it): {s['headline']}", flush=True)
             continue
-        hits = posted.repeats(s["headline"], rows)
+        hits = posted.repeats(s["headline"], rows) or posted.same_event(s, rows)
         if hits:
             print(f"skip (already posted): {s['headline']} ~ {hits[0]}", flush=True)
             continue

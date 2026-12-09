@@ -41,6 +41,29 @@ def same_subject(a: str, b: str) -> bool:
     return len(common) >= 2 and len(common) > 0.5 * min(len(x), len(y))
 
 
+# News verbs and fillers that two different stories share ("Israel says ..." / "Israel's Eisenkot says ...").
+NEWS_STOP = set("say said says after over amid report reports could still know new first us since against back calls call "
+                "set gets get off what we hit kill killed strike attack dead death dozen drop fall rise rose deal plan big biggest "
+                "top major more than people".split())
+
+
+def same_event(story: dict, rows: list[dict], days: int = 14) -> list[str]:
+    """Posted videos in the last `days` about the same news event as story: 2+ shared names or keywords between the
+    story's headline, keywords and people and a posted topic or title. A word check (no model), so it holds when the
+    picker runs on a free model. A follow-up of a story already posted counts as the same event."""
+    mine = words(" ".join([story.get("headline", ""), *story.get("keywords", []),
+                           *(x.get("name", "") for x in story.get("people", []))])) - NEWS_STOP
+    since = (datetime.now(IST) - timedelta(days=days)).strftime("%Y-%m-%d")
+    hits = []
+    for r in rows:
+        if (r.get("date") or "9999") < since:
+            continue
+        common = mine & (words(f"{r.get('topic', '')} {r.get('title', '')}") - NEWS_STOP)
+        if len(common) >= 2:
+            hits.append(f"{r.get('title') or r.get('topic', '')} ({r.get('date', '')}; shares {', '.join(sorted(common))})")
+    return hits
+
+
 def load(log: Path | None = None) -> list[dict]:
     log = log or LOG
     if not log.exists():

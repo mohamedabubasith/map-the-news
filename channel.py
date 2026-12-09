@@ -50,7 +50,7 @@ def pick_story(name: str) -> dict:
     made = [r.get("topic") or r.get("title", "") for r in rows]
     stories, _ = p.latest_news(made, rules)
     for s in stories:
-        hits = posted.repeats(s["headline"], rows)
+        hits = posted.repeats(s["headline"], rows) or posted.same_event(s, rows)
         if not hits:
             return s
         print(f"skip (already posted): {s['headline']} ~ {hits[0]}", flush=True)

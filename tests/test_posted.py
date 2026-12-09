@@ -13,3 +13,17 @@ def test_add_skips_logged_video(tmp_path, monkeypatch):
     assert posted.add({"topic": "a b", "youtube": "https://youtube.com/shorts/rkmFyN2Bw70"})
     assert not posted.add({"title": "x", "youtube": "https://www.youtube.com/watch?v=rkmFyN2Bw70"})
     assert posted.repeats("Kailasa temple", titles=["Kailasa Temple Mystery"]) == ["Kailasa Temple Mystery"]
+
+
+def test_same_event_blocks_follow_ups_not_new_stories():
+    from datetime import datetime
+    today = datetime.now(posted.IST).strftime("%Y-%m-%d")
+    rows = [{"date": today, "topic": "Tesla and SpaceX call off merger talks over valuation",
+             "title": "Tesla SpaceX merger called off over valuation; Tesla shares drop 12%"},
+            {"date": today, "topic": "Global cyberattacks hit LG battery plants and a Japan IPO",
+             "title": "Cyberattacks Hit LG Battery Plants and Delay Japan's Biggest IPO"},
+            {"date": "2020-01-01", "topic": "Old story about Brazil floods", "title": "Brazil floods"}]
+    assert posted.same_event({"headline": "Tesla shares fall again after SpaceX deal collapse", "keywords": ["tesla"]}, rows)
+    assert posted.same_event({"headline": "Musk speaks", "people": [{"name": "Tesla SpaceX"}]}, rows)
+    assert not posted.same_event({"headline": "Earthquake hits Japan coast", "keywords": ["japan earthquake"]}, rows)
+    assert not posted.same_event({"headline": "Brazil floods return", "keywords": ["brazil floods"]}, rows)  # 2020: too old
