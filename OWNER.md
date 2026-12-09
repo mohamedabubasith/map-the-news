@@ -19,7 +19,9 @@ Track subscribers, views per video and watch time every week, and steer toward w
 - One neutral English world-news Short a day, under a minute, one story.
 - Claude scheduled task "Map The News: make and supervise videos" (8:31, 18:31 and 23:31 IST, working in this repo)
   starts n8n "Map The News: studio", watches `render.yml` in this repo, fixes code bugs and re-runs, then reports.
-  n8n's own timer is parked.
+  Backup (9 Dec 2026): the same n8n timer also fires at 0:15, 9:15 and 19:15 IST; its "Backup Go?" node starts the
+  video only when no `render.yml` run began in the last 60 minutes (the Claude task did not run, e.g. Claude quota
+  used up). Claude's own starts at other times pass straight through.
 - Comments (YouTube): n8n "Other channels comments: fetch new (read-only)" lists new comments; Claude decides and
   writes rows (channel `mtn`) into the n8n table channel_replies; n8n "Other channels comments: send queued replies"
   posts them every 2 minutes. Hourly Claude task "Map The News + Cheese Pull Club: reply to comments".
