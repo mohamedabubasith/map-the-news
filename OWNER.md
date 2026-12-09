@@ -69,3 +69,11 @@ the details. Commit it here and send it to Abu on Telegram.
   video posted in the last 14 days. It is a word check, so it holds when the picker runs on a free model.
 - No paid services or new accounts without asking Abu. Never put tokens, webhook paths or private ids in this public
   repo.
+
+## Backup starter on GitHub (10 Dec 2026)
+
+`backup.yml` runs on GitHub's own schedule at 6:00, 15:30 and 23:45 IST (GitHub may start it late). `backup_check.py`
+counts the day's videos (6:00 looks at yesterday): fewer than due and nothing running means it calls the n8n studio's
+"GitHub Backup" webhook (secret `N8N_BACKUP_URL`), which starts the normal daily video. So a video missed by both Claude's
+scheduled task and the n8n timers is made later the same day. Posting still needs n8n: if n8n is down, the run fails
+and GitHub emails the owner. Test without starting anything: run backup.yml by hand (dry run is the default).
