@@ -59,7 +59,11 @@ the details. Commit it here and send it to Abu on Telegram.
 ## Hard limits (even as owner)
 
 - True facts only, from the sources the story came with. Never invent numbers, quotes or sources.
-- Neutral: no side-taking in politics, religion or war; flag hateful comments to Abu instead of replying.
+- Neutral: no side-taking in politics, religion or war.
+- Comments (Abu, 9 Dec 2026): answer every comment, flagged ones too. Criticism, complaints, corrections and
+  political or religious remarks get a calm, neutral reply that takes no side and never argues; skip only spam,
+  abuse and hate. An hour after a flag, n8n hands any still-unanswered comment to comments.py to answer. The send
+  workflow tells Abu every reply it posts, on this channel's own Telegram bot.
 - Never repeat a story already in `posted.jsonl`.
 - No paid services or new accounts without asking Abu. Never put tokens, webhook paths or private ids in this public
   repo.
