@@ -86,6 +86,9 @@ def film(name: str, job: Path) -> None:
                           + people + ".")
     f, _ = p.write_film(plan)
     f["lang"] = cfg["lang"]
+    if cfg.get("narrator") in p.NARRATORS:  # a channel with a fixed narrator (Map The News: Anirban) never varies it
+        f["narrator"] = cfg["narrator"]
+        f["voice"] = p.NARRATOR_VOICES[cfg["narrator"]].split(",")[0]  # "male" or "female", as the narrator
     if cfg.get("seo") != "off":
         import worldnews
         f = worldnews.seo(f, story)
