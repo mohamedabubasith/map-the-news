@@ -115,3 +115,10 @@ def test_suggestions_drop_other_people_sharing_a_first_name(monkeypatch):
     words = w.posted.words("Jessica Lancini escapes Belgian prison near Brussels Belgium")
     got = w.suggestions(["jessica lancini"], words)
     assert got == ["jessica lancini escape", "brussels prison escape", "belgium", "jessica"]
+
+
+def test_wanted_matches_owner_request():
+    req = {"story": "tiger escaped in Chennai", "words": ["tiger", "chennai"]}
+    assert w.wanted({"headline": "Tiger on the loose near Chennai: search enters day 7", "summary": ""}, req)
+    assert not w.wanted({"headline": "Tiger Woods returns", "summary": "golf"}, req)
+    assert not w.wanted({"headline": "Tiger on the loose near Chennai"}, None)

@@ -279,15 +279,34 @@ def candidates(tr: list[dict], hl: list[dict], made: list[str], rules: str) -> l
     return sorted(out, key=lambda s: -s["score"])
 
 
-def pick(rows: list[dict], rules: str) -> dict:
-    """The best-scoring story not already posted. Falls back to the plain web-search editor when no data comes in."""
+def wanted(s: dict, request: dict | None) -> bool:
+    """True when a candidate is the owner's requested story: it shares at least 2 of the request's words (all of
+    them if it lists fewer) in its headline, keywords or summary."""
+    want = posted.words(" ".join((request or {}).get("words", [])))
+    if not want:
+        return False
+    have = posted.words(" ".join([s.get("headline", ""), s.get("summary", ""), *s.get("keywords", [])]))
+    return len(want & have) >= min(2, len(want))
+
+
+def pick(rows: list[dict], rules: str, request: dict | None = None) -> dict:
+    """The best-scoring story not already posted. Falls back to the plain web-search editor when no data comes in.
+    request (channels/<name>/request.json): the owner's story; when a candidate matches it, that one goes first."""
     made = [r.get("topic") or r.get("title", "") for r in rows]
+    if request and request.get("story"):
+        rules += ("\n\nThe channel owner asked for this story; if any headline or search covers it, make it one of the "
+                  f"candidates (with the latest facts): {request['story']}")
     tr, hl = trends(), headlines()
     print(f"trends: {len(tr)} searches from {len({t['geo'] for t in tr})} countries; headlines: {len(hl)} "
           "(" + ", ".join(o + " " + str(sum(x["outlet"] == o for x in hl)) for o in MAJORS) + ")", flush=True)
     if len(hl) < 8:
         raise NoData("the outlets' feeds did not answer")
     ranked = candidates(tr[:150], hl[:220], made, rules)
+    if request and any(wanted(s, request) for s in ranked):
+        print(f"owner's request matched: {[s['headline'] for s in ranked if wanted(s, request)]}", flush=True)
+        ranked = [s for s in ranked if wanted(s, request)] + [s for s in ranked if not wanted(s, request)]
+    elif request:
+        print("owner's request matched no candidate today; picking by score", flush=True)
     print("ranking (score | search | outlets | countries | headline):", flush=True)
     for s in ranked:
         print(f"  {s['score']:.3f} | {s['search']:5.2f} | {len(s['coverage'])} {','.join(s['coverage'])} | "

@@ -43,8 +43,16 @@ def pick_story(name: str) -> dict:
     import worldnews
     rows = posted.load(log_of(name))
     rules = (ROOT / name / "news.md").read_text()
+    request = None
+    req = ROOT / name / "request.json"  # the owner's story for the next video: {"story", "words", "until": "YYYY-MM-DD" (IST)}
+    if req.exists():
+        import datetime
+        request = json.loads(req.read_text())
+        today = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=5, minutes=30)).strftime("%Y-%m-%d")
+        if request.get("until", "") < today:
+            request = None
     try:
-        return worldnews.pick(rows, rules)
+        return worldnews.pick(rows, rules, request)
     except worldnews.NoData as e:
         print(f"trend picker had no data ({e}); using the web-search editor", flush=True)
     made = [r.get("topic") or r.get("title", "") for r in rows]

@@ -45,6 +45,10 @@ Tamil voice and the timing are finished. You draw and animate the picture as rea
   scene a foreground, a subject and a background, and bring the subject in at the scene's start.
 - Camera: every scene has a world group you move with `cam()` (push in on what matters, pan, pull back to reveal).
   Scale the world so the subject fills the frame: no half-empty frames.
+- News films are ONE continuous animation of the incident from start to finish: build one world (the real place on
+  a `worldmap()`, or the incident's one setting) and move the camera through it as each step happens, so the viewer
+  watches the event unfold in time order. Keep the same people, objects and motif on screen throughout; a new scene
+  only zooms or pans within that world, never cuts to an unrelated picture.
 - Continuity: carry one motif through the film where it fits (the same dots, the same character), and make scenes
   flow into each other (a whip, a flood of colour, an object that becomes the next scene's object).
 - Language: `brief.json` has `subtitles` ("ta" or "en"). Any word you put on screen is in that language: for

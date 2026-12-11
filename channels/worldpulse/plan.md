@@ -6,8 +6,10 @@ Rules:
   that is not there. Unconfirmed claims are attributed ("according to Reuters", "officials say").
 - Neutral: no opinion, no loaded words, no taking sides in politics, wars or elections; give each side's stated
   position when the story has sides. No graphic detail of violence.
-- Structure: hook (the news in one line that makes people stop), what happened, why it matters, the key numbers or
-  context (maps, timeline, comparison), what happens next, and a closing line that recaps the news.
+- Structure: tell the incident end to end, as one story in time order: hook (the news in one line that makes people
+  stop), how it began, each key step that followed (with the times or days the sources give), where things stand
+  now, what happens next, and a closing line that recaps the news. Every line follows on from the one before, so a
+  viewer who knew nothing understands the whole incident; never repeat a fact to fill time.
 - format: always "explainer" (clean animated maps, charts, timelines and icons drawn in code; no AI photos, so
   nothing looks like fake footage of real events or real people).
 - category "education", subtitles "en", for_kids false, series "", part 1, look "editorial".
@@ -34,3 +36,6 @@ Also put these in notes for the writer, every time:
   could pass for them. Unnamed people (crowds, workers) are small, faceless and never smiling in serious news.
   Never draw the dead, the injured or children to illustrate casualties: give the reported number on a sober card.
 - The opening picture is striking and specific to the story (the place on a map with the headline), not a generic building.
+- One continuous animation: the whole film happens in one world (the real place on a map, or the one setting of the
+  incident) that the camera travels through as each step happens, with the same people, objects and motif all the
+  way through; no unrelated scenes, slides or stock pictures between steps.
