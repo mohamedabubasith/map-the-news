@@ -1721,13 +1721,14 @@ AUTHOR_MODEL = os.environ.get("SHORTS_AUTHOR_MODEL", "sonnet")
 AUTHOR_MINUTES = int(os.environ.get("SHORTS_AUTHOR_MINUTES", "80"))
 KIT = ("build.py", "lib.js", "hf", "example-scene.txt", "layout.py")
 # The illustrator may only write scenes: the kit, the clock and anything outside the project stay as they are.
-AUTHOR_DENY = [f"{t}(./{n})" for t in ("Edit", "Write") for n in (*KIT, "timing.json", "brief.json", "index.html")]
+AUTHOR_DENY = [f"{t}(./{n})" for t in ("Edit", "Write") for n in (*KIT, "land.js", "timing.json", "brief.json", "index.html")]
 
 
 def _kit(project: Path) -> None:
     for name in KIT:
         shutil.copy(AUTHOR / name, project / name)
     shutil.copytree(AUTHOR / "fonts", project / "assets" / "fonts", dirs_exist_ok=True)  # Tamil text needs its font shipped
+    shutil.copy(HERE / "template" / "assets" / "land.js", project / "land.js")  # coastlines for worldmap() in lib.js
     (project / "hf").chmod(0o755)
 
 

@@ -52,3 +52,32 @@ function plate(p, o) {
   card.setAttribute("x", o.x - cw / 2); card.setAttribute("width", cw);
   return g;
 }
+// Real map (Map The News): the world's coastlines from Natural Earth 1:110m, drawn in a lon/lat window, so countries
+// keep their true shape and place. Never draw a country, coast or island by hand. Returns { g, xy } where xy(lon, lat)
+// gives the [x, y] of any place inside the map: put every pin, label anchor, route and plate leader at xy(...).
+// o = { id, box: [lonW, latS, lonE, latN] (lonE may pass 180 for a Pacific view, e.g. [70, 0, 300, 60]),
+//       x, y, w, h (the map's rectangle in the parent's units), land (fill, default "#E9DFC4"), sea (fill, optional),
+//       stroke (coast colour, default INK), sw (coast width, default 3) }. Land rings come from window.KTD_LAND, which
+//       build.py adds to every scene that calls worldmap(). Country borders are not drawn: name each country with a label.
+function worldmap(p, o) {
+  const [w0, s0, e0, n0] = o.box, mid = ((s0 + n0) / 2) * Math.PI / 180, kx = Math.cos(mid);
+  const k = Math.min(o.w / ((e0 - w0) * kx), o.h / (n0 - s0)), ox = o.x + (o.w - (e0 - w0) * kx * k) / 2, oy = o.y + (o.h - (n0 - s0) * k) / 2;
+  const xy = (lon, lat) => { while (lon < w0 - 90) lon += 360; while (lon > e0 + 90) lon -= 360; return [ox + (lon - w0) * kx * k, oy + (n0 - lat) * k]; };
+  const g = mk(p, "g", { id: o.id });
+  if (o.sea) mk(g, "rect", { x: o.x, y: o.y, width: o.w, height: o.h, fill: o.sea });
+  let d = "";
+  for (const ring of window.KTD_LAND || []) {
+    let a = 1e9, b = -1e9, lo = 1e9, hi = -1e9;
+    for (let i = 0; i < ring.length; i += 2) { a = Math.min(a, ring[i]); b = Math.max(b, ring[i]); lo = Math.min(lo, ring[i + 1]); hi = Math.max(hi, ring[i + 1]); }
+    if (hi < s0 - 5 || lo > n0 + 5) continue;
+    for (const sh of [-360, 0, 360]) {
+      if (b + sh < w0 - 5 || a + sh > e0 + 5) continue;
+      for (let i = 0; i < ring.length; i += 2) d += (i ? "L" : "M") + (ox + (ring[i] + sh - w0) * kx * k).toFixed(1) + " " + (oy + (n0 - ring[i + 1]) * k).toFixed(1);
+      d += "Z";
+    }
+  }
+  const cp = o.id + "-clip", c = mk(mk(g, "defs", {}), "clipPath", { id: cp });
+  mk(c, "rect", { x: o.x, y: o.y, width: o.w, height: o.h });
+  mk(g, "path", { d: d, fill: o.land || "#E9DFC4", stroke: o.stroke || INK, "stroke-width": o.sw || 3, "stroke-linejoin": "round", "clip-path": `url(#${cp})` });
+  return { g, xy };
+}

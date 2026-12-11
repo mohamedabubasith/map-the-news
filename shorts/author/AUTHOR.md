@@ -67,6 +67,12 @@ Tamil voice and the timing are finished. You draw and animate the picture as rea
     outline). A label never overlaps another label, a drawn object, the path of anything that moves (planes, ships,
     arrows travel around labels, not through them), the text band or the subtitles. Put labels on the map's open
     water or open land, not on the coastline you are pointing at.
+  - Maps: draw every map with `worldmap(parent, {id, box, x, y, w, h})` from lib.js (real Natural Earth coastlines);
+    never draw a country, coast or island by hand. Put every pin, label anchor, route and leader at `xy(lon, lat)`
+    from what it returns, using the place's real coordinates. Every country the story names gets a label on its land.
+  - People on maps: pin a person only to a place the brief ties them to (a mayor to their city; a leader who only
+    "spoke with" someone to their country, never to a city the brief does not name). A plate sits next to its own
+    place, with nothing between them, and never over another country or that country's label.
   - Speech bubbles: at most 8 words, a complete phrase, fully inside the frame, pointing at the speaker, never over
     the text band or another bubble.
   - Numbers on screen are the facts from the brief only, with their unit ("138 times", "50 km").

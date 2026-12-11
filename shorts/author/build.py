@@ -4,6 +4,7 @@ Reads   timing.json   the film's clock (written by the pipeline, never by the au
         scenes.json   [{"id": "kitchen", "shots": [0, 1], "bg": "#E8683A"}, ...] in film order (written by the author)
         scenes/<id>.html   one scene per file (written by the author)
         lib.js        shared helpers, inlined where a scene says /*LIB*/
+        land.js       Natural Earth coastlines, added after lib.js in scenes that call worldmap()
 Writes  compositions/*.html (scenes, captions, brand, endcard) and index.html.
 
 In a scene, /*T*/ becomes that scene's own clock (seconds from the scene's start):
@@ -48,6 +49,7 @@ if errors:
     sys.exit("\n".join("ERROR: " + e for e in errors))
 
 lib = (HERE / "lib.js").read_text()
+LAND = (HERE / "land.js").read_text() if (HERE / "land.js").exists() else ""  # window.KTD_LAND for worldmap()
 out = HERE / "compositions"
 out.mkdir(exist_ok=True)
 for old in out.glob("*.html"):
@@ -75,7 +77,8 @@ for n, s in enumerate(scenes):
             errors.append(f"scenes/{s['id']}.html: {why}")
     if re.search(r"noto sans tamil", src, re.I) and "@font-face" not in src:
         src = src.replace("<style>", "<style>\n    " + FONT_FACE, 1)
-    (out / f.name).write_text(src.replace("/*LIB*/", lib).replace("/*T*/", json.dumps(clock, ensure_ascii=False)))
+    lib_s = lib + "\n" + LAND if "worldmap(" in src else lib  # real coastlines only where a scene draws a map
+    (out / f.name).write_text(src.replace("/*LIB*/", lib_s).replace("/*T*/", json.dumps(clock, ensure_ascii=False)))
     hosts.append(f'      <div id="{s["id"]}" data-composition-id="{s["id"]}" data-composition-src="compositions/{s["id"]}.html" data-start="{r(start)}" '
                  f'data-duration="{r(end - start)}" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index:1"></div>')
 if errors:
