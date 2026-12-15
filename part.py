@@ -317,6 +317,10 @@ elif kind == "chunk":
     k, n = int(sys.argv[2]), int(sys.argv[3])
     a, b = stretch(k, n)
     print(f"render stretch {k + 1}/{n}: {a:.3f}s to {b:.3f}s", flush=True)
+    # Picture only: join lays the whole soundtrack over the film. With sound in, the last stretch failed ("audio packets in
+    # chunk 165, expected 166") when its last whole frame ended a moment after the soundtrack.
+    page = project / "index.html"
+    page.write_text(re.sub(r"[ \t]*<audio id=\"voice\".*?</audio>\n?", "", page.read_text(), flags=re.S))
     p.hyperframes(project, "render", "--quality", os.environ.get("SHORTS_QUALITY", "looks"), "--fps", str(FPS),
                   "--start", f"{a:.4f}", "--end", f"{b:.4f}", "-o", str(job / f"chunk-{k}.mp4"))
     print(f"stretch {k + 1}: {p.probe(job / f'chunk-{k}.mp4'):.2f}s rendered", flush=True)
