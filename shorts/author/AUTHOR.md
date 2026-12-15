@@ -74,6 +74,9 @@ Tamil voice and the timing are finished. You draw and animate the picture as rea
   - Maps: draw every map with `worldmap(parent, {id, box, x, y, w, h})` from lib.js (real Natural Earth coastlines);
     never draw a country, coast or island by hand. Put every pin, label anchor, route and leader at `xy(lon, lat)`
     from what it returns, using the place's real coordinates. Every country the story names gets a label on its land.
+    A country or party outside the map's window (the US on a map of the Gulf) never gets a pin, circle, label or line
+    on that map, where it would look as if it were located there: name it on a card in the text band instead
+    ("Mediators: US and UAE"), or widen the window until its real place shows.
   - People on maps: pin a person only to a place the brief ties them to (a mayor to their city; a leader who only
     "spoke with" someone to their country, never to a city the brief does not name). A plate sits next to its own
     place, with nothing between them, and never over another country or that country's label.

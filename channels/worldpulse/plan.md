@@ -25,6 +25,8 @@ Rules:
 Also put these in notes for the writer, every time:
 - The first frame (0 to 1 s) shows a bold headline of the news in the safe area, not only a caption.
 - Every map labels the country and the place named in the story with a pin; never an unlabelled blob.
+- Only places that are really inside a map's area are marked on it. A country outside it (the US in a Gulf story) is
+  named on a card beside or above the map, never as a marker, flag or line end on the map.
 - No gauges, dials, meters or charts that suggest measured numbers the sources did not give.
 - When a source is named on screen, show the claim that source made at that moment.
 - Length: 50 to 60 seconds in total, so at most about 130 spoken words across all lines.
