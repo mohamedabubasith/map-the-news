@@ -1696,8 +1696,12 @@ def assemble(film: dict, plan_t: dict, lengths: list[float], work: Path, project
 
 def hyperframes(project: Path, *args: str, timeout: int = 1800) -> str:
     env = {**os.environ, "HYPERFRAMES_NO_TELEMETRY": "1", "HYPERFRAMES_SKIP_SKILLS": "1", "CI": "1"}
-    done = subprocess.run(["npx", "--yes", HYPERFRAMES, *args], cwd=project, env=env,
-                          capture_output=True, text=True, timeout=timeout)
+    for attempt in range(2 if args[0] == "render" else 1):  # a render now and then crashes on one chunk; a second try passes
+        done = subprocess.run(["npx", "--yes", HYPERFRAMES, *args], cwd=project, env=env,
+                              capture_output=True, text=True, timeout=timeout)
+        if not done.returncode:
+            break
+        print(f"hyperframes {args[0]} try {attempt + 1} failed: {(done.stdout + done.stderr)[-300:]}", flush=True)
     if done.returncode:
         tail = (done.stdout + done.stderr)[-900:]
         raise StepError(f"hyperframes {args[0]} failed: {tail}")

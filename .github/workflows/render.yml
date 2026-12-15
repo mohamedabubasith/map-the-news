@@ -33,6 +33,11 @@ on:
         required: false
         default: ""
         type: string
+      round:
+        description: "Other channels: how many quality-check remakes came before this run (at most 2, then it stops)"
+        required: false
+        default: "0"
+        type: string
       fallback:
         description: "Test: use only the free OpenCode models (never Claude)"
         required: false
@@ -691,24 +696,27 @@ jobs:
           name: ${{ inputs.job_id }}-result
           path: job/${{ inputs.job_id }}/result.json
           retention-days: 30
-      # The check found problems (minor or major) on the first try: remake the same story once with them as the fix.
+      # The check found problems (minor or major): remake the same story with them as the fix, at most 2 times in all,
+      # then stop (no more tokens spent; a video still marked major is held back).
       # The remake has the same job id, so n8n follows it (newest "render <job>" run) and only the fixed video reaches
       # Telegram; it also cancels this run (same concurrency group), which is done by then.
-      - name: Remake once with the check's fix (other channel)
-        if: env.CHANNEL != 'ktd' && inputs.fix == '' && !inputs.fallback
+      - name: Remake with the check's fix (other channel, at most 2 times)
+        if: env.CHANNEL != 'ktd' && fromJSON(inputs.round || '0') < 2 && !inputs.fallback
         env:
           GH_TOKEN: ${{ github.token }}
+          ROUND: ${{ inputs.round || '0' }}
         run: |
           python3 - > fix.txt <<'EOF'
           import json, os
           q = json.load(open(f"job/{os.environ['JOB_ID']}/result.json")).get("qa") or {}
-          if q.get("verdict") in ("minor", "major") and q.get("problems"):
+          # minor: remade only on the first round; major: up to 2 rounds
+          if q.get("problems") and (q.get("verdict") == "major" or (q.get("verdict") == "minor" and os.environ["ROUND"] == "0")):
               print(((q.get("fix") or "") + " Problems: " + "; ".join(q["problems"]))[:3000])
           EOF
           if [ -s fix.txt ]; then
             echo "remaking with: $(cat fix.txt)"
             gh workflow run render.yml -R "$GITHUB_REPOSITORY" -f job_id="$JOB_ID" -f req=- -f channel="$CHANNEL" \
-              -f prev_run="$GITHUB_RUN_ID" -f fix="$(cat fix.txt)"
+              -f prev_run="$GITHUB_RUN_ID" -f fix="$(cat fix.txt)" -f round="$((ROUND + 1))"
             sleep 30
           fi
 
