@@ -295,7 +295,10 @@ def opencode(prompt: str, model: str, cwd: Path | str | None = None, files: list
     env["OPENCODE_DISABLE_AUTOUPDATE"] = "1"
     paths = [str(Path(f) if Path(f).is_absolute() else Path(cwd or ".") / f) for f in files]  # opencode wants full paths
     cmd = ["opencode", "run", prompt, "-m", model] + [a for f in paths for a in ("-f", f)]
-    done = subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, text=True, timeout=timeout)
+    try:
+        done = subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        raise StepError(f"the free fallback ({model}) took more than {timeout // 60} minutes") from None
     text = re.sub(r"\x1b\[[0-9;]*m", "", done.stdout + "\n" + done.stderr)
     if done.returncode or re.search(r"^Error:", text, re.M):
         raise StepError(f"the free fallback ({model}) failed: {text.strip()[-300:]}")
@@ -308,22 +311,26 @@ def opencode_json(system: str, prompt: str, schema: dict, step: str, model: str 
     ask = (f"{system}\n\n{prompt}\n\nAnswer with ONE JSON object only (no prose, no code fences) that matches this "
            f"JSON schema exactly:\n{json.dumps(schema)}")
     last, t0 = "", time.monotonic()
-    for _ in range(2):
+    required = schema.get("required", [])
+    for attempt in range(4):  # the free models often drop a field or fail once
+        hint = f"\n\nYour last answer was rejected ({last}). Include every required field: {', '.join(required)}." if attempt else ""
         try:
-            text = opencode(ask, model, cwd, files)
+            text = opencode(ask + hint, model, cwd, files)
         except StepError as e:
             last = str(e)
+            print(f"{step}: free fallback try {attempt + 1} failed: {last[-200:]}", flush=True)
             continue
         for m in re.finditer(r"\{", text):  # the first parseable object
             try:
-                data, _ = json.JSONDecoder().raw_decode(text[m.start():])
+                data, _ = json.JSONDecoder(strict=False).raw_decode(text[m.start():])  # line breaks inside strings are fine
             except json.JSONDecodeError:
                 continue
-            if isinstance(data, dict) and all(k in data for k in schema.get("required", [])):
+            if isinstance(data, dict) and all(k in data for k in required):
                 print(f"{step}: answered by the free fallback {model}", flush=True)
                 return data, {"step": step, "model": model, "cost_usd": 0, "input_tokens": 0, "output_tokens": 0,
                               "cache_read_tokens": 0, "cache_write_tokens": 0, "seconds": round(time.monotonic() - t0, 1)}
         last = "no JSON with the required fields in the reply"
+        print(f"{step}: free fallback try {attempt + 1}: {last}: {text.strip()[:300]!r}", flush=True)
     raise StepError(f"the free fallback ({step}) failed: {last}")
 
 
@@ -1719,6 +1726,7 @@ def render(project: Path, out: Path) -> float:
 AUTHOR = HERE / "author"
 AUTHOR_MODEL = os.environ.get("SHORTS_AUTHOR_MODEL", "sonnet")
 AUTHOR_MINUTES = int(os.environ.get("SHORTS_AUTHOR_MINUTES", "80"))
+FALLBACK_AUTHOR_MINUTES = 20  # one try of the free agent (a good draw takes 4 to 13)
 KIT = ("build.py", "lib.js", "hf", "example-scene.txt", "layout.py")
 # The illustrator may only write scenes: the kit, the clock and anything outside the project stay as they are.
 AUTHOR_DENY = [f"{t}(./{n})" for t in ("Edit", "Write") for n in (*KIT, "land.js", "timing.json", "brief.json", "index.html")]
@@ -1753,9 +1761,18 @@ def _opencode_author(project: Path, prompt: str, step: str) -> dict:
     }))
     rules = (AUTHOR / "AUTHOR.md").read_text()
     t0 = time.monotonic()
+    ask = f"{rules}\n\n---\n\n{prompt} Never edit {', '.join((*KIT, 'timing.json', 'brief.json', 'index.html'))}."
     try:
-        opencode(f"{rules}\n\n---\n\n{prompt} Never edit {', '.join((*KIT, 'timing.json', 'brief.json', 'index.html'))}.",
-                 FALLBACK_AGENT, cwd=project, timeout=AUTHOR_MINUTES * 60)
+        for attempt in range(3):  # the free agent sometimes stops or hangs before it has drawn anything
+            try:
+                opencode(ask, FALLBACK_AGENT, cwd=project, timeout=FALLBACK_AUTHOR_MINUTES * 60)
+                if (project / "scenes.json").exists() and any((project / "scenes").glob("*.html")):
+                    break
+                raise StepError(f"the free fallback ({step}) stopped without drawing any scenes")
+            except StepError as e:
+                print(f"{step}: free fallback try {attempt + 1} failed: {str(e)[-300:]}", flush=True)
+                if attempt == 2:
+                    raise
     finally:
         (project / "opencode.json").unlink(missing_ok=True)
     return {"step": step, "model": FALLBACK_AGENT, "cost_usd": 0, "input_tokens": 0, "output_tokens": 0,

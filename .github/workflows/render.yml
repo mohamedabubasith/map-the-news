@@ -394,10 +394,13 @@ jobs:
           uv pip install -q --python .venv "playwright==1.55.0"
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"  # python3 check.py / layout.py (Claude's checks) run in this venv
       - name: Draw the scenes (Claude, while the voice is made)
+        id: draw
+        continue-on-error: true  # prepare draws them itself then; a failed job here would mark a finished video as failed
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
         run: .venv/bin/python part.py draw "job/$JOB_ID"
       - uses: actions/upload-artifact@v4
+        if: steps.draw.outcome == 'success'
         with:
           name: drawn
           path: |
@@ -469,6 +472,7 @@ jobs:
           merge-multiple: true
       - name: Scenes drawn during the voice (explainer, lesson, cartoon)
         if: needs.draw.result == 'success'
+        continue-on-error: true  # nothing was uploaded when the drawing step failed
         uses: actions/download-artifact@v4
         with:
           name: drawn
