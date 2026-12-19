@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -22,10 +23,30 @@ ROOT = Path(__file__).resolve().parent / "channels"
 
 NEWS_QA = """
 
-This is a news channel, so also check: every real, named person is shown as a labelled ID plate (name and role),
+This is a news channel, so also check: the narration tells the story clearly to someone who has never heard of it
+(who, what, why, what next), in full sentences that follow on from each other; reciting news outlets ("BBC says",
+"Reuters reports") or repeating the same fact is a problem. Also: every real, named person is shown as a labelled ID plate (name and role),
 never as an unlabelled or generic cartoon figure that could pass for them (a generic figure standing in for a named
 person is a problem; a caricature is major); no smiling figures or cheerful scenes in a story about deaths or
 violence; no word cut off at any edge or hidden under the subtitles or a drawn object; the story is told neutrally."""
+
+
+NARRATION = """
+Narration (the owner's rule, 19 Dec 2026; it wins over the line rules above): explain the news like a good presenter
+telling one friend who has never heard of it. Full, natural sentences of 10 to 20 words, each following on from the
+one before with joining words (because, so, after that, but, now). Say who people are and what places or groups are
+the first time they come up, and explain any hard word simply. Tell what happened, why, and what it means or what
+comes next. Say each fact once. Never say the name of a news outlet or "the sources" in a line.
+  wrong: The BBC says 32 people were rescued. The BBC says several others are still missing.
+  right: Rescuers pulled 32 people out of the water alive, but several others are still missing.
+Attribute a disputed or unproven claim to whoever makes it (police, a government, a company), not to the outlet."""
+OUTLETS = re.compile(r"\b(BBC|Reuters|AP|Associated Press|Al Jazeera|CNN|CNBC|CBS|NBC|ABC News|NPR|AFP|Sky News|"
+                     r"The Guardian|New York Times|Washington Post|the sources|news outlets)\b", re.I)
+
+
+def outlet_lines(f: dict) -> list[str]:
+    """The narration lines that recite a news outlet instead of telling the story ("The BBC says ...")."""
+    return [s["en"] for s in f.get("shots", []) if OUTLETS.search((s.get("en") or "").replace("*", ""))]
 
 
 def config(name: str) -> dict:
@@ -83,7 +104,7 @@ def film(name: str, job: Path) -> None:
                 category="education")
     plan["notes"] = (plan.get("notes", "") + f"\nThis is {cfg['name']}, a neutral English news channel, not Know This "
                      f"Daily. Use only these facts: {story['summary']} Sources: "
-                     + "; ".join(x["name"] for x in story["sources"]) + ".").strip()
+                     + "; ".join(x["name"] for x in story["sources"]) + ".").strip() + NARRATION
     if fix:
         plan["notes"] += ("\nThis is a remake: the first version of this video failed the quality check. Fix every one of "
                           f"these problems and do not repeat them: {fix}")
@@ -93,6 +114,10 @@ def film(name: str, job: Path) -> None:
                           "is plain stripes), never as a cartoon figure: "
                           + people + ".")
     f, _ = p.write_film(plan)
+    if bad := outlet_lines(f):
+        print(f"narration names news outlets in {len(bad)} lines; writing it once more", flush=True)
+        plan["notes"] += "\nYour last version recited news outlets in these lines. Tell the fact itself: " + " | ".join(bad)
+        f, _ = p.write_film(plan)
     f["lang"] = cfg["lang"]
     if cfg.get("narrator") in p.NARRATORS:  # a channel with a fixed narrator (Map The News: Anirban) never varies it
         f["narrator"] = cfg["narrator"]

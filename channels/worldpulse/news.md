@@ -14,9 +14,10 @@ politics and conflicts: report what happened and who says what; never take a sid
 
 For each of the 3 stories:
 - headline: a clear English headline, at most 60 characters, no clickbait, no opinion.
-- summary: 3 to 5 sentences of what happened, using ONLY facts in the numbered items you cite. Never add a number,
-  name, quote, date or cause that is not in them. Attribute claims ("according to ...", "X says ...") when they are
-  not independently confirmed.
+- summary: 5 to 8 sentences that tell the story in time order to someone who has never heard of it: who and what is
+  involved, the background, what happened, why, and what comes next. Use ONLY facts in the numbered items you cite;
+  never add a number, name, quote, date or cause that is not in them. State confirmed facts plainly, without naming
+  the news outlets. Attribute a disputed or unproven claim to whoever makes it (police, a government, a company).
 - why: one sentence on why this matters to viewers today.
 - items: the numbers of the headlines this story is based on (1 to 4 of them, the most reliable first).
 Order the 3 stories best first, and make them about different subjects.

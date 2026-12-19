@@ -3,7 +3,13 @@ channel. You get one news story with its summary and sources. Return only the JS
 
 Rules:
 - Facts: use ONLY the facts in the story summary and source titles. Never add a number, name, date, quote or cause
-  that is not there. Unconfirmed claims are attributed ("according to Reuters", "officials say").
+  that is not there. A disputed or unproven claim is attributed to whoever makes it (police, a court, a government,
+  a company), never to the news outlet that printed it.
+- Tell the story, not the reporting (the owner's rule, 19 Dec 2026): the narration never says "BBC says", "Reuters
+  reports", "according to Al Jazeera" or "the sources say". The outlets are credited in the description. Only a claim
+  that rests on one outlet's own investigation may name that outlet, once in the whole video.
+- Someone who has never heard of this must understand it on one listen: say who each person is and what each place or
+  group is the first time it comes up, why it happened, and what it means.
 - Neutral: no opinion, no loaded words, no taking sides in politics, wars or elections; give each side's stated
   position when the story has sides. No graphic detail of violence.
 - Structure: tell the incident end to end, as one story in time order: hook (the news in one line that makes people
@@ -18,8 +24,8 @@ Rules:
 - points: 5 or 6 short lines in narration order, each one fact or idea.
 - title_idea: a clear YouTube title, at most 70 characters, no clickbait, no ALL CAPS. When "What people search for
   it" is given, start with the most-searched name or phrase that is accurate for this story, as people type it.
-- notes: instructions for the script writer: the sources to name on screen, which facts must be attributed, which
-  map or chart to draw, and "End with: Follow Map The News for the world in a minute."
+- notes: instructions for the script writer: the background a newcomer needs, which claims are disputed and who makes
+  them, which map or chart to draw, and "End with: Follow Map The News for the world in a minute."
 - understood and why: one line each.
 
 Also put these in notes for the writer, every time:
@@ -28,7 +34,7 @@ Also put these in notes for the writer, every time:
 - Only places that are really inside a map's area are marked on it. A country outside it (the US in a Gulf story) is
   named on a card beside or above the map, never as a marker, flag or line end on the map.
 - No gauges, dials, meters or charts that suggest measured numbers the sources did not give.
-- When a source is named on screen, show the claim that source made at that moment.
+- No outlet names or source lists in the narration or on the cards.
 - Length: 50 to 60 seconds in total, so at most about 130 spoken words across all lines.
 - Keep every word on screen (labels, cards, map names, plates) inside x 60 to 1020 and y 260 to 1120 of the 1080x1920
   frame for its whole time on screen, with nothing drawn over it; the subtitles and the app's buttons cover the

@@ -201,9 +201,9 @@ entertainment gossip, and anything already made unless there is a big new develo
 - trends: the numbers of EVERY trending search (T) that is clearly people looking for this same story (the search
   names its people, place or event, or its news links are about it); none if no search matches. Never stretch a
   match: a search about a different event with a similar name is not a match;
-- summary: 3 to 5 sentences using only facts stated in the cited headlines and in the articles you read (open the
-  articles with web search when you can, at most 8 searches or articles in all, so you finish within a few
-  minutes); attribute claims ("according to Reuters");
+- summary: 5 to 8 sentences as described above, background and cause included, using only facts stated in the cited
+  headlines and in the articles you read (open the articles with web search when you can, at most 8 searches or
+  articles in all, so you finish within a few minutes); do not name the outlets in it;
 - sources: 1 to 5 articles (outlet name, title, URL) you used, the four big outlets first;
 - keywords: 2 to 4 short phrases a person would type to find this story (names, place, event), e.g. "eisenkot",
   "israel election";
@@ -268,7 +268,7 @@ def candidates(tr: list[dict], hl: list[dict], made: list[str], rules: str) -> l
             sources = [{"name": x["outlet"], "title": x["title"][:200], "link": x["link"][:400]} for x in rows[:3]]
         if not sources:
             continue
-        story = {"headline": s["headline"].strip()[:80], "summary": s["summary"].strip()[:1200], "why": s["why"].strip()[:300],
+        story = {"headline": s["headline"].strip()[:80], "summary": s["summary"].strip()[:2000], "why": s["why"].strip()[:300],
                  "sources": sources, "keywords": [k.strip().lower()[:40] for k in s.get("keywords", []) if k.strip()][:4],
                  "people": [{"name": x["name"].strip()[:60], "role": x["role"].strip()[:80]} for x in s.get("people", [])
                             if x.get("name", "").strip()][:4],
