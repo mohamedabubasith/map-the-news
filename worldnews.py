@@ -207,7 +207,8 @@ entertainment gossip, and anything already made unless there is a big new develo
   open (another trial, an appeal, a vote to come) when an article says so;
 - claims and quotes: keep who or what a claim is about exactly as the article has it (a statement that a threat
   "emanates from a country's territory" is not a claim that its refugees are the threat); put words in quotation marks
-  only when an article quotes them, about the same thing;
+  only when an article quotes them, about the same thing. A headline's blurb can shorten a quote wrongly: confirm it
+  in an article you opened, or leave the quote out;
 - no predictions: never write that someone is "likely" or "expected" to react, sue or challenge unless an article you
   read says so; give the reactions and next steps the articles report instead;
 - sources: 1 to 5 articles (outlet name, title, URL) you used, the four big outlets first;

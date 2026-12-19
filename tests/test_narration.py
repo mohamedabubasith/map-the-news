@@ -14,4 +14,8 @@ assert channel.outlet_lines(film("The BBC says *32* people were rescued.", "*Al 
 assert channel.outlet_lines(film("Watch the *sources*."))
 assert not channel.outlet_lines(film("Rescuers pulled *32* people out alive.", "Police say the apartment was empty.",
                                      "Follow Map The News for the *world* in a minute."))
+story = {"headline": "h", "summary": "old"}
+assert channel.corrected(story, "Move the label. FACTS: new facts") == ({"headline": "h", "summary": "new facts"}, "Move the label.")
+assert channel.corrected(story, "Move the label.") == (story, "Move the label.")
+assert channel.corrected(story, "") == (story, "")
 print("ok")

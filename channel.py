@@ -90,12 +90,20 @@ def pick_story(name: str) -> dict:
     raise p.StepError("every story the editor picked was already posted; try again later")
 
 
+def corrected(story: dict, fix: str) -> tuple[dict, str]:
+    """A fix may end with "FACTS: <summary>": facts checked against the articles, which replace the story's summary
+    (the plan, the narration and the description are all written from it)."""
+    fix, mark, facts = fix.partition("FACTS:")
+    return ({**story, "summary": facts.strip()} if facts.strip() else story), fix.strip()
+
+
 def film(name: str, job: Path) -> None:
     cfg = config(name)
     job.mkdir(parents=True, exist_ok=True)
     fix = os.environ.get("FIX", "").strip()  # a remake: what the last version's quality check found
     prev = Path("prev/story.json")  # render.yml downloads the last run's story when it remakes
     story = json.loads(prev.read_text()) if fix and prev.exists() else pick_story(name)
+    story, fix = corrected(story, fix)
     src = "\n".join(f"- {x['name']}: {x['title']} ({x['link']})" for x in story["sources"])
     people = "; ".join(f"{x['name']} ({x['role']})" for x in story.get("people", []))
     searches = ", ".join(story.get("search_terms", []) or story.get("keywords", []))
