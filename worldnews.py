@@ -205,6 +205,11 @@ entertainment gossip, and anything already made unless there is a big new develo
   headlines and in the articles you read (open the articles with web search when you can, at most 8 searches or
   articles in all, so you finish within a few minutes); do not name the outlets in it; include what is still
   open (another trial, an appeal, a vote to come) when an article says so;
+- claims and quotes: keep who or what a claim is about exactly as the article has it (a statement that a threat
+  "emanates from a country's territory" is not a claim that its refugees are the threat); put words in quotation marks
+  only when an article quotes them, about the same thing;
+- no predictions: never write that someone is "likely" or "expected" to react, sue or challenge unless an article you
+  read says so; give the reactions and next steps the articles report instead;
 - sources: 1 to 5 articles (outlet name, title, URL) you used, the four big outlets first;
 - keywords: 2 to 4 short phrases a person would type to find this story (names, place, event), e.g. "eisenkot",
   "israel election";

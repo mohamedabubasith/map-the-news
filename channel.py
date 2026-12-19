@@ -38,8 +38,9 @@ one before with joining words (because, so, after that, but, now). Say who peopl
 the first time they come up, and explain any hard word simply. Tell what happened, why, and what it means or what
 comes next. Say each fact once. Never say the name of a news outlet or "the sources" in a line.
 Every line carries news or background: no filler ("let's see what this is about", "we take no side"). Never add a
-conclusion the facts do not state (that a case is closed, a war is over, nobody disputes it). At most 140 spoken words
-in the whole video; count them before you answer.
+conclusion the facts do not state (that a case is closed, a war is over, nobody disputes it), nor a prediction of how
+someone will react. Keep every claim about exactly who or what the facts say it is about: never widen it to a whole
+people or group. At most 140 spoken words in the whole video; count them before you answer.
   wrong: The BBC says 32 people were rescued. The BBC says several others are still missing.
   right: Rescuers pulled 32 people out of the water alive, but several others are still missing.
 Attribute a disputed or unproven claim to whoever makes it (police, a government, a company), not to the outlet."""
