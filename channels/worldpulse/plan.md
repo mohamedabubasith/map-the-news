@@ -31,8 +31,10 @@ Rules:
 Also put these in notes for the writer, every time:
 - The first frame (0 to 1 s) shows a bold headline of the news in the safe area, not only a caption.
 - Every map labels the country and the place named in the story with a pin; never an unlabelled blob.
-- Only places that are really inside a map's area are marked on it. A country outside it (the US in a Gulf story) is
-  named on a card beside or above the map, never as a marker, flag or line end on the map.
+- Only places that are really inside a map's area are marked on it. When the story is about two countries far apart
+  (the US and Somalia), the map is wide enough to show both, each labelled on its own land, and the camera pans between
+  them. A country outside the map's area is never a marker, flag, tag or line end on it; a tag with only a country's
+  name never floats over the map, because it lands on another country or sea.
 - No gauges, dials, meters or charts that suggest measured numbers the sources did not give.
 - No outlet names or source lists in the narration or on the cards.
 - Length: 50 to 60 seconds in total, so at most about 130 spoken words across all lines.

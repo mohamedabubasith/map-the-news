@@ -75,8 +75,11 @@ Tamil voice and the timing are finished. You draw and animate the picture as rea
     never draw a country, coast or island by hand. Put every pin, label anchor, route and leader at `xy(lon, lat)`
     from what it returns, using the place's real coordinates. Every country the story names gets a label on its land.
     A country or party outside the map's window (the US on a map of the Gulf) never gets a pin, circle, label or line
-    on that map, where it would look as if it were located there: name it on a card in the text band instead
-    ("Mediators: US and UAE"), or widen the window until its real place shows.
+    on that map, where it would look as if it were located there. If the story's main countries are far apart (the US
+    and Somalia), widen the window until both show in their real places (box [-130, -35, 75, 65] holds North America
+    and Africa) and label each at its own `xy(lon, lat)`. A lesser party goes in a full phrase on a card in the text
+    band ("Mediators: US and UAE"), with a plain background behind the band; a tag or door with only a country's name
+    never floats over the map, because it would sit on another country or sea.
   - People on maps: pin a person only to a place the brief ties them to (a mayor to their city; a leader who only
     "spoke with" someone to their country, never to a city the brief does not name). A plate sits next to its own
     place, with nothing between them, and never over another country or that country's label.

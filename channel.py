@@ -28,7 +28,9 @@ This is a news channel, so also check: the narration tells the story clearly to 
 "Reuters reports") or repeating the same fact is a problem. Also: every real, named person is shown as a labelled ID plate (name and role),
 never as an unlabelled or generic cartoon figure that could pass for them (a generic figure standing in for a named
 person is a problem; a caricature is major); no smiling figures or cheerful scenes in a story about deaths or
-violence; no word cut off at any edge or hidden under the subtitles or a drawn object; the story is told neutrally."""
+violence; no word cut off at any edge or hidden under the subtitles or a drawn object; the story is told neutrally.
+The fix never changes what a line claims or who says it: the facts come from the sources, which you do not see. If a
+line is unclear, say what is unclear and ask for clearer words with the same meaning."""
 
 
 NARRATION = """
