@@ -203,7 +203,8 @@ entertainment gossip, and anything already made unless there is a big new develo
   match: a search about a different event with a similar name is not a match;
 - summary: 5 to 8 sentences as described above, background and cause included, using only facts stated in the cited
   headlines and in the articles you read (open the articles with web search when you can, at most 8 searches or
-  articles in all, so you finish within a few minutes); do not name the outlets in it;
+  articles in all, so you finish within a few minutes); do not name the outlets in it; include what is still
+  open (another trial, an appeal, a vote to come) when an article says so;
 - sources: 1 to 5 articles (outlet name, title, URL) you used, the four big outlets first;
 - keywords: 2 to 4 short phrases a person would type to find this story (names, place, event), e.g. "eisenkot",
   "israel election";
