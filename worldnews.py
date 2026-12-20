@@ -211,6 +211,9 @@ entertainment gossip, and anything already made unless there is a big new develo
   in an article you opened, or leave the quote out;
 - no predictions: never write that someone is "likely" or "expected" to react, sue or challenge unless an article you
   read says so; give the reactions and next steps the articles report instead;
+- no false gaps: a short blurb leaves facts out. Never write that damage, casualties, a name or a side's response is
+  "not reported", "not given" or "unknown" unless an article you opened says it is unknown; search for it (what was
+  hit, who was hurt, what the accused side says), and if you still do not find it, leave that point out;
 - sources: 1 to 5 articles (outlet name, title, URL) you used, the four big outlets first;
 - keywords: 2 to 4 short phrases a person would type to find this story (names, place, event), e.g. "eisenkot",
   "israel election";
