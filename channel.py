@@ -45,7 +45,46 @@ someone will react. Keep every claim about exactly who or what the facts say it 
 people or group. At most 140 spoken words in the whole video; count them before you answer.
   wrong: The BBC says 32 people were rescued. The BBC says several others are still missing.
   right: Rescuers pulled 32 people out of the water alive, but several others are still missing.
+  choppy (wrong): The Oris Sofi and GMA Sultan caught fire. The third was the Queen B II.
+  clear (right): Two of the ships caught fire, and rescue teams rushed out to bring the crews to safety.
+Order: what happened and where; who is involved, explained in a few words; what led to it; the key moment or the two
+sides' positions; what it means for people; what happens next. Lead with meaning, not lists: give only the names,
+numbers and dates a viewer needs to follow the story (at most two people's names and four numbers in all).
+Read it back as someone who has heard nothing about this: if any line would make them ask "who?" or "why?", fix it.
 Attribute a disputed or unproven claim to whoever makes it (police, a government, a company), not to the outlet."""
+RESEARCH_SCHEMA = {
+    "type": "object", "additionalProperties": False, "required": ["summary", "sources"],
+    "properties": {"summary": {"type": "string"}, "sources": {"type": "array", "maxItems": 5, "items": {
+        "type": "object", "additionalProperties": False, "required": ["name", "title", "link"],
+        "properties": {"name": {"type": "string"}, "title": {"type": "string"}, "link": {"type": "string"}}}}}}
+RESEARCH = """You are the researcher of a neutral world news channel. You get one news story that was picked from headlines.
+Search the web and read at least two articles about it from different reliable outlets, then return the JSON.
+- summary: 8 to 12 plain sentences, in time order, so that someone who has never heard of this understands it: who each
+  person, group and place is, the background and cause, what happened, each side's position, why it matters, and what
+  comes next or is still open.
+- Use ONLY facts stated in the articles you found; where they disagree, use what most say or leave it out. Never guess,
+  predict, or say something is "not reported". Keep every claim about exactly who or what the article says it is about,
+  and quote only words an article quotes. Attribute disputed claims to whoever makes them, and do not name the outlets.
+- sources: the articles you used, each with its full article link, never a home page."""
+
+
+def research(story: dict) -> dict:
+    """The picked story with the background read from real articles: the picker sees mostly headlines, too thin to
+    explain the news from. If the search fails, the picker's own summary stays."""
+    try:
+        d, _ = p.claude_json(RESEARCH, f"Story: {story['headline']}\n\nWhat the headlines say:\n{story['summary']}\n\nFound at:\n"
+                             + "\n".join(f"- {x['name']}: {x['title']} ({x['link']})" for x in story["sources"]),
+                             RESEARCH_SCHEMA, "research", tools="WebSearch")
+    except Exception as e:  # noqa: BLE001 - never lose the video over the extra reading
+        print(f"research failed ({str(e)[:160]}); using the picker's summary", flush=True)
+        return story
+    links = [{k: x[k][:400] for k in ("name", "title", "link")} for x in d.get("sources", [])
+             if re.match(r"https?://[^/]+/.{8,}", x.get("link", ""))]
+    if len(d.get("summary", "")) < 300 or not links:
+        print("research came back thin; using the picker's summary", flush=True)
+        return story
+    print("research:", d["summary"], *(x["link"] for x in links), sep="\n  ", flush=True)
+    return {**story, "summary": d["summary"].strip()[:3000], "sources": links}
 OUTLETS = re.compile(r"\b(BBC|Reuters|AP|Associated Press|Al Jazeera|CNN|CNBC|CBS|NBC|ABC News|NPR|AFP|Sky News|"
                      r"The Guardian|New York Times|Washington Post|the sources|news outlets)\b", re.I)
 
@@ -104,7 +143,7 @@ def film(name: str, job: Path) -> None:
     job.mkdir(parents=True, exist_ok=True)
     fix = os.environ.get("FIX", "").strip()  # a remake: what the last version's quality check found
     prev = Path("prev/story.json")  # render.yml downloads the last run's story when it remakes
-    story = json.loads(prev.read_text()) if fix and prev.exists() else pick_story(name)
+    story = json.loads(prev.read_text()) if fix and prev.exists() else research(pick_story(name))
     story, fix = corrected(story, fix)
     src = "\n".join(f"- {x['name']}: {x['title']} ({x['link']})" for x in story["sources"])
     people = "; ".join(f"{x['name']} ({x['role']})" for x in story.get("people", []))

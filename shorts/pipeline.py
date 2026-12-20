@@ -1733,14 +1733,14 @@ AUTHOR_MINUTES = int(os.environ.get("SHORTS_AUTHOR_MINUTES", "80"))
 FALLBACK_AUTHOR_MINUTES = 20  # one try of the free agent (a good draw takes 4 to 13)
 KIT = ("build.py", "lib.js", "hf", "example-scene.txt", "layout.py")
 # The illustrator may only write scenes: the kit, the clock and anything outside the project stay as they are.
-AUTHOR_DENY = [f"{t}(./{n})" for t in ("Edit", "Write") for n in (*KIT, "land.js", "timing.json", "brief.json", "index.html")]
+AUTHOR_DENY = [f"{t}(./{n})" for t in ("Edit", "Write") for n in (*KIT, "countries.js", "timing.json", "brief.json", "index.html")]
 
 
 def _kit(project: Path) -> None:
     for name in KIT:
         shutil.copy(AUTHOR / name, project / name)
     shutil.copytree(AUTHOR / "fonts", project / "assets" / "fonts", dirs_exist_ok=True)  # Tamil text needs its font shipped
-    shutil.copy(HERE / "template" / "assets" / "land.js", project / "land.js")  # coastlines for worldmap() in lib.js
+    shutil.copy(HERE / "template" / "assets" / "countries.js", project / "countries.js")  # country shapes for worldmap() in lib.js
     (project / "hf").chmod(0o755)
 
 

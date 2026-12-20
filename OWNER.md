@@ -64,6 +64,8 @@ the details. Commit it here and send it to Abu on Telegram.
   political or religious remarks get a calm, neutral reply that takes no side and never argues; skip only spam,
   abuse and hate. An hour after a flag, n8n hands any still-unanswered comment to comments.py to answer. The send
   workflow tells Abu every reply it posts, on this channel's own Telegram bot.
+- Clear storytelling (Abu, 19 Dec 2026): the narration explains the news to someone who has never heard of it; it never
+  recites outlets ("BBC says") on voice or on screen. One modern news-map look (navy, amber highlight, real borders).
 - Never repeat a story already in `posted.jsonl`, nor a follow-up of the same event (Abu, 9 Dec 2026). `posted.same_event`
   skips a story whose headline, keywords or people share 2+ words (news verbs like "says" or "hits" not counted) with a
   video posted in the last 14 days. It is a word check, so it holds when the picker runs on a free model.

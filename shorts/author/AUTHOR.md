@@ -31,9 +31,15 @@ Tamil voice and the timing are finished. You draw and animate the picture as rea
   the reported number on a sober card instead.
 - NEVER: emoji, icon-in-a-box, rows of cards, labelled boxes joined by arrows, bullet lists, slides of text,
   particles/snow, grids, glows, gradients-as-decoration, stock "tech" backgrounds.
-- Each scene is a full-bleed coloured world with its own rich background and 4 to 6 colours; big confident shapes.
-  Change the palette from scene to scene (warm kitchen, blue sky to storm, market yellow, deep indigo...).
-  Shared inks: `INK` #1F1235 for outlines/dark, `DOT` #FFD23F for the recurring "idea" motif, `CREAM` #FFF4DC.
+- One look for the whole film, like a modern TV news map (the owner's rule, 19 Dec 2026): deep navy sea #0F1F38, slate
+  land #2E4A6B, off-white cards #F7F9FC with ink #0F1F38 text, the story's main country in amber #F2B33D, the second
+  side in blue #4C8DD6, and red #E5484D only for the place or moment it happened. Keep each colour's meaning through
+  the film. Crisp flat shapes, even margins, rounded cards (radius 20), one soft shadow at most; nothing childish, no
+  wobbly blobs, no thick cartoon outlines. A scene inside a building or street uses the same palette.
+- Motion explains: when a line names a country, its highlight fades in; a route draws itself from start to end; the
+  camera pushes in from the region to the exact place. Moves are smooth (0.6 to 1.2 s, ease in and out), one at a time,
+  and finished well before the line ends. No bouncing, spinning or shaking in news.
+- Each line's picture adds one new thing that shows what the line says, so a viewer with the sound off can follow.
 - One picture that grows: start from the situation, add each part when the voice names it (between that shot's
   `v0` and `v1`), then let it rest with only ambient motion until the shot's `end` (about a second of silence is built
   in). Never a finished diagram dropped at once; never a frozen frame: something always moves gently (steam, clouds,
@@ -58,12 +64,12 @@ Tamil voice and the timing are finished. You draw and animate the picture as rea
   (font "Nunito", weight 900). No labels on things that are drawn clearly.
   A keyword sits OUTSIDE the world group the camera moves, at x 80-1000, so no zoom or pan can push it off the
   frame. Check the scene's last frame: every letter fully inside the frame.
-- News text (Map The News shows who said what, so some words are needed). Follow these exactly:
-  - Text band: a source card lives ONLY in y 290-560, x 60-1020, OUTSIDE the camera group, below the brand mark.
-    One card on screen at a time: the old card fades out before the next one fades in. Never two cards at once,
-    and never the same outlet chip twice on one card.
-  - A source card = one outlet chip (e.g. "BBC", "CENTCOM", ink on #FFD23F) + ONE complete sentence of at most
-    12 words, Nunito 900, 40-46 px, line-height 1.15, at most 3 lines, card width at most 940 px. Write the full
+- News text (some words are needed). Follow these exactly:
+  - Never show a news outlet's name, chip or logo (BBC, Reuters, AP...): cards state the news itself.
+  - Text band: a fact card lives ONLY in y 290-560, x 60-1020, OUTSIDE the camera group, below the brand mark.
+    One card on screen at a time: the old card fades out before the next one fades in. Never two cards at once.
+  - A fact card = ONE short complete sentence of at most 8 words that adds to the line, not a copy of the subtitle. For
+    a disputed claim, a small chip above it names who says it ("Russia says"). Text Nunito 900, 40-46 px, line-height 1.15, at most 3 lines, card width at most 940 px. Write the full
     sentence, never a fragment ("Pilot ejected near the").
   - The whole card appears at once (fade + scale from 0.94, 0.3 s) and stays fully inside the frame for its whole
     life. Never type text letter by letter or word by word, never slide a card or caption in from outside the frame.
@@ -71,9 +77,11 @@ Tamil voice and the timing are finished. You draw and animate the picture as rea
     outline). A label never overlaps another label, a drawn object, the path of anything that moves (planes, ships,
     arrows travel around labels, not through them), the text band or the subtitles. Put labels on the map's open
     water or open land, not on the coastline you are pointing at.
-  - Maps: draw every map with `worldmap(parent, {id, box, x, y, w, h})` from lib.js (real Natural Earth coastlines);
+  - Maps: draw every map with `worldmap(parent, {id, box, x, y, w, h})` from lib.js (real country shapes and borders);
     never draw a country, coast or island by hand. Put every pin, label anchor, route and leader at `xy(lon, lat)`
-    from what it returns, using the place's real coordinates. Every country the story names gets a label on its land.
+    from what it returns, using the place's real coordinates. Every country the story names gets a label on its land,
+    and the main ones are highlighted with `hi: { "Romania": "#F2B33D" }`. For a story about disputed land pass
+    `borders: false`. Frame the window close: the story's countries fill at least half the picture.
     A country or party outside the map's window (the US on a map of the Gulf) never gets a pin, circle, label or line
     on that map, where it would look as if it were located there. If the story's main countries are far apart (the US
     and Somalia), widen the window until both show in their real places (box [-130, -35, 75, 65] holds North America

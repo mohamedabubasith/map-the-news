@@ -52,32 +52,46 @@ function plate(p, o) {
   card.setAttribute("x", o.x - cw / 2); card.setAttribute("width", cw);
   return g;
 }
-// Real map (Map The News): the world's coastlines from Natural Earth 1:110m, drawn in a lon/lat window, so countries
-// keep their true shape and place. Never draw a country, coast or island by hand. Returns { g, xy } where xy(lon, lat)
-// gives the [x, y] of any place inside the map: put every pin, label anchor, route and plate leader at xy(...).
+// Real map (Map The News): every country's true shape from Natural Earth 1:50m, drawn in a lon/lat window, with thin
+// borders. Never draw a country, coast or island by hand. Returns { g, xy } where xy(lon, lat) gives the [x, y] of any
+// place inside the map: put every pin, label anchor, route and plate leader at xy(...).
 // o = { id, box: [lonW, latS, lonE, latN] (lonE may pass 180 for a Pacific view, e.g. [70, 0, 300, 60]),
-//       x, y, w, h (the map's rectangle in the parent's units), land (fill, default "#E9DFC4"), sea (fill, optional),
-//       stroke (coast colour, default INK), sw (coast width, default 3) }. Land rings come from window.KTD_LAND, which
-//       build.py adds to every scene that calls worldmap(). Country borders are not drawn: name each country with a label.
+//       x, y, w, h (the map's rectangle in the parent's units), land (fill, default "#2E4A6B"), sea (default "#0F1F38"),
+//       stroke (coast colour, default "#8FB3D9"), sw (coast width, default 2.5), border (border colour, default "#5C7FA6"),
+//       hi: { "Romania": "#F2B33D", ... } the story's countries in their own colour (names as Natural Earth has them:
+//       "United States of America", "United Kingdom", "Dem. Rep. Congo"; an unknown name throws an error with close names),
+//       borders: false = coastlines only, for a story about disputed land }.
+// Each highlighted country's path has the id o.id + "-" + its letters in lower case ("m-romania"): fade it in on its word.
+// A map that shows Kashmir draws coastlines only, with no borders and no highlight, so no side's line is shown.
 function worldmap(p, o) {
   const [w0, s0, e0, n0] = o.box, mid = ((s0 + n0) / 2) * Math.PI / 180, kx = Math.cos(mid);
   const k = Math.min(o.w / ((e0 - w0) * kx), o.h / (n0 - s0)), ox = o.x + (o.w - (e0 - w0) * kx * k) / 2, oy = o.y + (o.h - (n0 - s0) * k) / 2;
   const xy = (lon, lat) => { while (lon < w0 - 90) lon += 360; while (lon > e0 + 90) lon -= 360; return [ox + (lon - w0) * kx * k, oy + (n0 - lat) * k]; };
-  const g = mk(p, "g", { id: o.id });
-  if (o.sea) mk(g, "rect", { x: o.x, y: o.y, width: o.w, height: o.h, fill: o.sea });
-  let d = "";
-  for (const ring of window.KTD_LAND || []) {
-    let a = 1e9, b = -1e9, lo = 1e9, hi = -1e9;
-    for (let i = 0; i < ring.length; i += 2) { a = Math.min(a, ring[i]); b = Math.max(b, ring[i]); lo = Math.min(lo, ring[i + 1]); hi = Math.max(hi, ring[i + 1]); }
-    if (hi < s0 - 5 || lo > n0 + 5) continue;
-    for (const sh of [-360, 0, 360]) {
-      if (b + sh < w0 - 5 || a + sh > e0 + 5) continue;
-      for (let i = 0; i < ring.length; i += 2) d += (i ? "L" : "M") + (ox + (ring[i] + sh - w0) * kx * k).toFixed(1) + " " + (oy + (n0 - ring[i + 1]) * k).toFixed(1);
-      d += "Z";
-    }
-  }
+  const g = mk(p, "g", { id: o.id }), land = o.land || "#2E4A6B", hi = o.hi || {}, all = window.KTD_COUNTRIES || {};
+  const x1 = w0 - (ox - o.x) / (kx * k), x2 = e0 + (ox - o.x) / (kx * k), y1 = s0 - (oy - o.y) / k, y2 = n0 + (oy - o.y) / k;  // the whole rectangle is filled
+  const plain = o.borders === false || (x1 < 79 && x2 > 73 && y1 < 36.5 && y2 > 33);
+  for (const n in hi) if (!all[n]) throw new Error("worldmap: no country named " + n + "; close names: " + Object.keys(all).filter((c) => c[0] === n[0]).join(", "));
+  mk(g, "rect", { x: o.x, y: o.y, width: o.w, height: o.h, fill: o.sea || "#0F1F38" });
   const cp = o.id + "-clip", c = mk(mk(g, "defs", {}), "clipPath", { id: cp });
   mk(c, "rect", { x: o.x, y: o.y, width: o.w, height: o.h });
-  mk(g, "path", { d: d, fill: o.land || "#E9DFC4", stroke: o.stroke || INK, "stroke-width": o.sw || 3, "stroke-linejoin": "round", "clip-path": `url(#${cp})` });
+  const m = mk(g, "g", { "clip-path": `url(#${cp})`, "stroke-linejoin": "round", "fill-rule": "evenodd" }), shapes = {};
+  for (const name in all) {
+    let d = "";
+    for (const ring of all[name]) {
+      let a = 1e9, b = -1e9, lo = 1e9, up = -1e9;
+      for (let i = 0; i < ring.length; i += 2) { a = Math.min(a, ring[i]); b = Math.max(b, ring[i]); lo = Math.min(lo, ring[i + 1]); up = Math.max(up, ring[i + 1]); }
+      if (up < y1 || lo > y2) continue;
+      for (const sh of [-360, 0, 360]) {
+        if (b + sh < x1 || a + sh > x2) continue;
+        for (let i = 0; i < ring.length; i += 2) d += (i ? "L" : "M") + (ox + (ring[i] + sh - w0) * kx * k).toFixed(1) + " " + (oy + (n0 - ring[i + 1]) * k).toFixed(1);
+        d += "Z";
+      }
+    }
+    if (d) shapes[name] = d;
+  }
+  const sw = o.sw || 2.5, coast = Object.values(shapes).join("");
+  mk(m, "path", { d: coast, fill: land, stroke: o.stroke || "#8FB3D9", "stroke-width": sw * 2 });  // the coast shows outside the land drawn next
+  for (const name in shapes) mk(m, "path", { d: shapes[name], fill: land, stroke: plain ? land : o.border || "#5C7FA6", "stroke-width": plain ? 2 : 1.6 });
+  if (!plain) for (const name in hi) if (shapes[name]) mk(m, "path", { id: o.id + "-" + name.toLowerCase().replace(/[^a-z]/g, ""), d: shapes[name], fill: hi[name], stroke: "#FFFFFF", "stroke-width": sw });
   return { g, xy };
 }

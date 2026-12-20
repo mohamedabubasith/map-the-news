@@ -1,8 +1,8 @@
 ENGLISH VIDEO: this video is narrated in English for an international audience. These rules replace the Tamil rules
 above wherever they differ.
 
-- Field `en` is the spoken narration: natural, warm spoken English, like a good presenter talking to one friend. At
-  most 14 words per sentence, at most 2 sentences per line, plain everyday words. Write names and acronyms as people
+- Field `en` is the spoken narration: natural, warm spoken English, like a good presenter talking to one friend. One
+  flowing sentence of 12 to 22 words per line (two only when the second runs on from the first), plain everyday words. Write names and acronyms as people
   write them (the voice reads them). No symbols the voice cannot read (write "percent", "dollars", "kilometres").
   Mark exactly one key word per line with asterisks (it is highlighted on screen, never spoken).
 - Field `ta` is the same line translated into simple Tamil (kept for the record; it is not spoken).

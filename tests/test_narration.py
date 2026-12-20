@@ -19,3 +19,23 @@ assert channel.corrected(story, "Move the label. FACTS: new facts") == ({"headli
 assert channel.corrected(story, "Move the label.") == (story, "Move the label.")
 assert channel.corrected(story, "") == (story, "")
 print("ok")
+
+# research: real article links and a full summary replace the picker's; anything thin or failing keeps the story
+story = {"headline": "h", "summary": "short", "sources": [{"name": "AP", "title": "t", "link": "https://apnews.com"}], "people": []}
+real = channel.p.claude_json
+full = {"summary": "x" * 400, "sources": [{"name": "AP", "title": "t", "link": "https://apnews.com/article/abc-123"},
+                                          {"name": "BBC", "title": "t", "link": "https://bbc.com/"}]}
+try:
+    channel.p.claude_json = lambda *a, **k: (full, {})
+    got = channel.research(story)
+    assert got["summary"] == "x" * 400 and [x["name"] for x in got["sources"]] == ["AP"]
+    channel.p.claude_json = lambda *a, **k: ({**full, "summary": "thin"}, {})
+    assert channel.research(story) == story
+
+    def down(*a, **k):
+        raise channel.p.StepError("no search")
+    channel.p.claude_json = down
+    assert channel.research(story) == story
+finally:
+    channel.p.claude_json = real
+print("research ok")

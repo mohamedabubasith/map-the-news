@@ -4,7 +4,7 @@ Reads   timing.json   the film's clock (written by the pipeline, never by the au
         scenes.json   [{"id": "kitchen", "shots": [0, 1], "bg": "#E8683A"}, ...] in film order (written by the author)
         scenes/<id>.html   one scene per file (written by the author)
         lib.js        shared helpers, inlined where a scene says /*LIB*/
-        land.js       Natural Earth coastlines, added after lib.js in scenes that call worldmap()
+        countries.js  Natural Earth country shapes, added after lib.js in scenes that call worldmap()
 Writes  compositions/*.html (scenes, captions, brand, endcard) and index.html.
 
 In a scene, /*T*/ becomes that scene's own clock (seconds from the scene's start):
@@ -19,6 +19,7 @@ import re
 import sys
 BRAND_UP = html.escape((os.environ.get("SHORTS_BRAND") or "Know This Daily").upper())  # the channel name on screen
 _W = BRAND_UP.split()
+NEWS = BRAND_UP != "KNOW THIS DAILY"  # Map The News: a calm navy end card, fit to follow serious news
 END_NAME = f'{" ".join(_W[:-1])}<span>{_W[-1]}</span>' if len(_W) > 1 else BRAND_UP  # KNOW THIS<span>DAILY</span>
 END_LINE = " ".join(re.sub(r"<[^>]+>", " ", os.environ.get("SHORTS_BRAND_LINE") or "Follow for one new thing every day").split())
 
@@ -49,7 +50,7 @@ if errors:
     sys.exit("\n".join("ERROR: " + e for e in errors))
 
 lib = (HERE / "lib.js").read_text()
-LAND = (HERE / "land.js").read_text() if (HERE / "land.js").exists() else ""  # window.KTD_LAND for worldmap()
+LAND = (HERE / "countries.js").read_text() if (HERE / "countries.js").exists() else ""  # window.KTD_COUNTRIES for worldmap()
 out = HERE / "compositions"
 out.mkdir(exist_ok=True)
 for old in out.glob("*.html"):
@@ -142,20 +143,20 @@ for i, c in enumerate(T["subs"]):
 </template>
 """)
 rays = "".join(f'<path d="M 0 0 L {900 * __import__("math").cos(a - 0.1):.0f} {900 * __import__("math").sin(a - 0.1):.0f} L {900 * __import__("math").cos(a + 0.1):.0f} {900 * __import__("math").sin(a + 0.1):.0f} Z"/>'
-               for a in [i * 3.14159 / 8 for i in range(16)])
+               for a in [i * 3.14159 / 8 for i in range(0 if NEWS else 16)])
 (out / "endcard.html").write_text(f"""<template>
   <style>
     #root {{ position: absolute; inset: 0; overflow: hidden; }}
-    #end-in {{ position: absolute; inset: 0; background: {DOT}; }}
+    #end-in {{ position: absolute; inset: 0; background: {"#0F1F38" if NEWS else DOT}; }}
     #end-svg {{ position: absolute; left: 0; top: 0; }}
-    #end-name {{ position: absolute; left: 0; width: 1080px; top: 610px; text-align: center; font-family: "Nunito", sans-serif; font-weight: 900; font-size: 128px; line-height: 0.98; color: {INK}; }}
-    #end-name span {{ display: block; color: #E8336D; font-size: 168px; }}
-    #end-line {{ position: absolute; left: 140px; width: 800px; top: 960px; text-align: center; font-family: "Nunito", sans-serif; font-weight: 900; font-size: 54px; line-height: 1.15; color: {INK}; }}
+    #end-name {{ position: absolute; left: 0; width: 1080px; top: 610px; text-align: center; font-family: "Nunito", sans-serif; font-weight: 900; font-size: 128px; line-height: 0.98; color: {"#F7F9FC" if NEWS else INK}; }}
+    #end-name span {{ display: block; color: {"#F2B33D" if NEWS else "#E8336D"}; font-size: 168px; }}
+    #end-line {{ position: absolute; left: 140px; width: 800px; top: 960px; text-align: center; font-family: "Nunito", sans-serif; font-weight: 900; font-size: 54px; line-height: 1.15; color: {"#F7F9FC" if NEWS else INK}; }}
   </style>
   <div id="root" data-composition-id="endcard" data-width="1080" data-height="1920">
     <div id="end-card" class="clip" data-start="0" data-duration="{r(DUR - END)}" data-track-index="1">
       <div id="end-in">
-        <svg id="end-svg" width="1080" height="1920" viewBox="0 0 1080 1920" data-layout-ignore><g id="end-rays" transform="translate(540 760)" fill="#FFE27A">{rays}</g></svg>
+        <svg id="end-svg" width="1080" height="1920" viewBox="0 0 1080 1920" data-layout-ignore><g id="end-rays" transform="translate(540 760)" fill="{"#152A4A" if NEWS else "#FFE27A"}">{rays}</g></svg>
         <div id="end-name">{END_NAME}</div>
         <div id="end-line">{END_LINE}</div>
       </div>
