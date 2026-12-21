@@ -109,7 +109,8 @@ for i, c in enumerate(T["subs"]):
       [{",".join(js)}].forEach(function (c) {{
         const el = "#cap-" + c[0] + "-in";
         tl.fromTo(el, {{ opacity: 0, y: 20, scale: 0.94 }}, {{ opacity: 1, y: 0, scale: 1, duration: 0.14, ease: "power3.out" }}, c[1]);
-        if (c[3]) tl.fromTo("#cap-" + c[0] + "-hl", {{ scale: 1.18 }}, {{ scale: 1, duration: 0.35, ease: "back.out(2.5)" }}, c[1] + 0.06);
+        // vertical pop only: growing sideways covers the space and the word reads joined to its neighbour ("byHezbollah")
+        if (c[3]) tl.fromTo("#cap-" + c[0] + "-hl", {{ scaleY: 1.2, y: -10 }}, {{ scaleY: 1, y: 0, duration: 0.35, ease: "back.out(2.5)" }}, c[1] + 0.06);
         tl.to(el, {{ opacity: 0, duration: 0.08, ease: "power2.in" }}, c[2] - 0.09);
       }});
       window.__timelines["captions"] = tl;
