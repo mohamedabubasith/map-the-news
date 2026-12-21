@@ -364,7 +364,7 @@ jobs:
           "$HOME/ffmpeg-static/bin/ffmpeg" -hide_banner -version | head -1
       - name: System packages
         # a hung apt mirror once stalled this step for 30+ minutes: time out each try and retry
-        run: for i in 1 2 3; do sudo timeout 240 sh -c 'apt-get update -qq && apt-get install -y -qq --no-install-recommends fluidsynth fluid-soundfont-gm >/dev/null' && exit 0; echo "apt try $i failed"; sleep 10; done; exit 1
+        run: sudo grep -rl packages.microsoft.com /etc/apt/sources.list.d/ 2>/dev/null | xargs -r sudo rm -f; for i in 1 2 3; do sudo timeout 240 sh -c 'apt-get update -qq && apt-get install -y -qq --no-install-recommends fluidsynth fluid-soundfont-gm >/dev/null' && exit 0; echo "apt try $i failed"; sleep 10; done; exit 1
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -441,7 +441,7 @@ jobs:
           "$HOME/ffmpeg-static/bin/ffmpeg" -hide_banner -version | head -1
       - name: System packages
         # a hung apt mirror once stalled this step for 30+ minutes: time out each try and retry
-        run: for i in 1 2 3; do sudo timeout 240 sh -c 'apt-get update -qq && apt-get install -y -qq --no-install-recommends fluidsynth fluid-soundfont-gm >/dev/null' && exit 0; echo "apt try $i failed"; sleep 10; done; exit 1
+        run: sudo grep -rl packages.microsoft.com /etc/apt/sources.list.d/ 2>/dev/null | xargs -r sudo rm -f; for i in 1 2 3; do sudo timeout 240 sh -c 'apt-get update -qq && apt-get install -y -qq --no-install-recommends fluidsynth fluid-soundfont-gm >/dev/null' && exit 0; echo "apt try $i failed"; sleep 10; done; exit 1
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -551,7 +551,7 @@ jobs:
           "$HOME/ffmpeg-static/bin/ffmpeg" -hide_banner -version | head -1
       - name: System packages
         # a hung apt mirror once stalled this step for 30+ minutes: time out each try and retry
-        run: for i in 1 2 3; do sudo timeout 240 sh -c 'apt-get update -qq && apt-get install -y -qq --no-install-recommends fonts-noto-core >/dev/null' && exit 0; echo "apt try $i failed"; sleep 10; done; exit 1
+        run: sudo grep -rl packages.microsoft.com /etc/apt/sources.list.d/ 2>/dev/null | xargs -r sudo rm -f; for i in 1 2 3; do sudo timeout 240 sh -c 'apt-get update -qq && apt-get install -y -qq --no-install-recommends fonts-noto-core >/dev/null' && exit 0; echo "apt try $i failed"; sleep 10; done; exit 1
       - uses: actions/setup-node@v4
         with:
           node-version: 22
