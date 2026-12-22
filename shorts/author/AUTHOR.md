@@ -42,6 +42,8 @@ Tamil voice and the timing are finished. You draw and animate the picture as rea
   and finished well before the line ends. No bouncing, spinning or shaking in news. A pin, ring or pulse inside the
   camera group grows with every zoom: when the camera scales by s, scale the marker by 1/s in the same tween (or redraw
   it smaller) so it never passes about 60 px across on screen and never covers the place it marks.
+  A country's name label sits well inside its own shaded land, never on a neighbour, a sea or a cut-out such as the
+  West Bank or Gaza (Israel's label at xy(34.8, 30.9)); the layout check cannot see this, so check each label yourself.
 - Each line's picture adds one new thing that shows what the line says, so a viewer with the sound off can follow.
 - One picture that grows: start from the situation, add each part when the voice names it (between that shot's
   `v0` and `v1`), then let it rest with only ambient motion until the shot's `end` (about a second of silence is built
