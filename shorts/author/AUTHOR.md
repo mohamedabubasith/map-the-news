@@ -21,9 +21,10 @@ Tamil voice and the timing are finished. You draw and animate the picture as rea
 - Real, named people (leaders, officials, anyone in the news): NEVER draw them as cartoon figures; a generic figure
   cannot show who is who and can look like a caricature. Show each one ONLY with `plate(parent, {id, x, y, name,
   role, flag})` from lib.js: a plain silhouette with no face, the full name, the role exactly as the brief gives it,
-  and the country's flag as stripes (Israel ["#fff","#0038b8","#fff"]; give two people of the same country a different
-  `ring` colour). Add `flag` only when the brief states the person's country AND that country's flag is plain stripes;
-  otherwise (US, UK, China, dual nationality, business people with no country given) leave `flag` out, because a
+  and the country's flag as stripes (Germany ["#000","#dd0000","#ffce00"], France ["#0055a4","#fff","#ef4135"] with
+  vflag: true; give two people of the same country a different `ring` colour). Add `flag` only when the brief states the
+  person's country AND that country's flag is plain stripes with no star, emblem or symbol; otherwise (US, UK, China,
+  Israel, India, Brazil, dual nationality, business people with no country given) leave `flag` out, because a
   striped badge would show a different country's flag (US red-white-blue stripes read as the Netherlands). Use the same plate (same id prefix, place and colours) every time that person comes back; a quote
   is a speech bubble or a source card pointing at their plate. Two people talking = two plates facing each other.
 - Unnamed people (crowds, workers, soldiers): small, simple, faceless figures in neutral poses, never smiling in
@@ -38,7 +39,9 @@ Tamil voice and the timing are finished. You draw and animate the picture as rea
   wobbly blobs, no thick cartoon outlines. A scene inside a building or street uses the same palette.
 - Motion explains: when a line names a country, its highlight fades in; a route draws itself from start to end; the
   camera pushes in from the region to the exact place. Moves are smooth (0.6 to 1.2 s, ease in and out), one at a time,
-  and finished well before the line ends. No bouncing, spinning or shaking in news.
+  and finished well before the line ends. No bouncing, spinning or shaking in news. A pin, ring or pulse inside the
+  camera group grows with every zoom: when the camera scales by s, scale the marker by 1/s in the same tween (or redraw
+  it smaller) so it never passes about 60 px across on screen and never covers the place it marks.
 - Each line's picture adds one new thing that shows what the line says, so a viewer with the sound off can follow.
 - One picture that grows: start from the situation, add each part when the voice names it (between that shot's
   `v0` and `v1`), then let it rest with only ambient motion until the shot's `end` (about a second of silence is built
