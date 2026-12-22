@@ -36,9 +36,9 @@ Also put these in notes for the writer, every time:
   them. A country outside the map's area is never a marker, flag, tag or line end on it; a tag with only a country's
   name never floats over the map, because it lands on another country or sea.
 - Every line is exact on its own, as a newcomer hears it: name who did what to whom (both sides of any friction, deal
-  or talks), never shrink a claim ("public support fell" stays that, never "lost support"; "the main topic" never
-  becomes "leads the talks"), never leave a half sentence ("with Gaza likely"), and a date on a card names only what
-  happened on that date.
+  or talks), never shrink or grow a claim ("public support fell" stays that, never "lost support"; "the main topic"
+  never becomes "leads the talks"; a forecast stays "forecast to", never "reaches"), never leave a half sentence ("with Gaza likely"), and a date on a card names only what
+  happened on that date; a date bar or timeline lights the day the current line is about, never an earlier one.
 - Each line is shown over the place it is about: a line about Israel or Iran shows that country, never another region.
 - No gauges, dials, meters or charts that suggest measured numbers the sources did not give.
 - No outlet names or source lists in the narration or on the cards.

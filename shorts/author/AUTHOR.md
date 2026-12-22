@@ -99,6 +99,15 @@ Tamil voice and the timing are finished. You draw and animate the picture as rea
   - Speech bubbles: at most 8 words, a complete phrase, fully inside the frame, pointing at the speaker, never over
     the text band or another bubble.
   - Numbers on screen are the facts from the brief only, with their unit ("138 times", "50 km").
+  - A card or label never says more or less than its line: a forecast stays a forecast ("forecast to reach", never
+    "reaches"), and a region keeps the size the brief gives (shade only the central Plains, not the whole Plains).
+  - Date bars, calendars and timelines: the day lit up is always the day the line being spoken is about. Switch the
+    highlight at the start of each line that names a new day (or span, "Wed 23 - Fri 25") and keep it there until the
+    next such line. While a day is lit, the picture shows only what the brief says about that day: a closure, storm
+    or outage that had ended is no longer drawn once a later day is lit.
+  - Hide anything not on screen yet (or any more) with opacity 0 (`autoAlpha: 0`), never by tucking it behind a card
+    or another shape or just outside a mask: during zooms and card changes it pokes out as a stray mark. Snapshot the
+    middle of every zoom and card change and check for stray bits.
   - After writing a scene, snapshot its frames at each card's middle and at the end, and check every word: whole,
     readable, not covered, not cut by the frame.
 - Every word on screen (cards, labels, plates, map names, dates, calendar rows, timeline entries) stays inside
