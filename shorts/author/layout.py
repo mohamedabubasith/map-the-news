@@ -8,7 +8,7 @@ every visible piece of text (SVG <text> and HTML text) checks:
   - too low: any part below y 1130, where the subtitles and the app's buttons sit (the bottom of the frame);
   - too high or too far right: above y 168 or right of x 1030;
   - under the brand mark (x 48-470, y 182-246);
-  - covered: something drawn on top of it (a desk, a plane, another card) hides most of it;
+  - covered: something drawn on top of it (a desk, a plane, another card) hides most or part of it (2+ of 5 points);
   - overlapping: two texts on top of each other.
 A problem counts only when it lasts at least 0.8 s (two moments in a row), so a quick fade does not trip it.
 Prints one "LAYOUT: ..." line per problem and exits 1, or "layout ok" and exits 0. If Chrome or Playwright is not
@@ -103,6 +103,7 @@ MEASURE = """([id, t, safe, brand]) => {
       by = hit.tagName.toLowerCase() + (hit.id ? '#' + hit.id : '') + ((hit.textContent || '').trim() && hit.tagName === 'text' ? ` ("${hit.textContent.trim().slice(0, 30)}")` : '');
     }
     if (hidden >= 3) probs.push(['covered', `covered by ${by}`]);
+    else if (hidden == 2) probs.push(['covered', `partly covered by ${by} (a sliced or half-hidden line)`]);
     for (const o of seen) {
       const ix = Math.max(0, Math.min(r.right, o.r.right) - Math.max(r.left, o.r.left));
       const iy = Math.max(0, Math.min(r.bottom, o.r.bottom) - Math.max(r.top, o.r.top));

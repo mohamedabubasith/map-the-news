@@ -42,7 +42,7 @@ comes next. Say each fact once. Never say the name of a news outlet or "the sour
 Every line carries news or background: no filler ("let's see what this is about", "we take no side"). Never add a
 conclusion the facts do not state (that a case is closed, a war is over, nobody disputes it), nor a prediction of how
 someone will react. Keep every claim about exactly who or what the facts say it is about: never widen it to a whole
-people or group. At most 140 spoken words in the whole video; count them before you answer.
+people or group. Keep each claim's exact strength: "Iran is on the agenda" or "the main topic" never becomes "Iran will lead the talks"; a goal to stop something stays a goal ("stop Iran getting nuclear weapons", never "stop its nuclear weapons", which says it already has them); "no majority of its own" stays that. At most 140 spoken words in the whole video; count them before you answer.
   wrong: The BBC says 32 people were rescued. The BBC says several others are still missing.
   right: Rescuers pulled 32 people out of the water alive, but several others are still missing.
   choppy (wrong): The Oris Sofi and GMA Sultan caught fire. The third was the Queen B II.

@@ -105,6 +105,13 @@ Tamil voice and the timing are finished. You draw and animate the picture as rea
     highlight at the start of each line that names a new day (or span, "Wed 23 - Fri 25") and keep it there until the
     next such line. While a day is lit, the picture shows only what the brief says about that day: a closure, storm
     or outage that had ended is no longer drawn once a later day is lit.
+  - Each fact card is ONE `<g>` holding its background and every text line; fade that whole group out (`autoAlpha: 0`)
+    and finish before the next card starts, so no line of an old card ever peeks out under or beside a new one. A card
+    leaves when its line ends: never keep a card up once the narration and the map have moved on.
+  - A chart, seat bar or marker shows the fact as stated: "no majority" or "a minority government" means the bloc is
+    drawn clearly under a marked halfway line. A marker for a country sits well inside its own land, never on a border;
+    troops or figures for an area stay inside that area; an arrow ends where the brief says the move ends (a
+    withdrawal "from Gaza" ends just outside Gaza), never running on across another territory.
   - Hide anything not on screen yet (or any more) with opacity 0 (`autoAlpha: 0`), never by tucking it behind a card
     or another shape or just outside a mask: during zooms and card changes it pokes out as a stray mark. Snapshot the
     middle of every zoom and card change and check for stray bits.
