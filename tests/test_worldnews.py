@@ -117,6 +117,17 @@ def test_suggestions_drop_other_people_sharing_a_first_name(monkeypatch):
     assert got == ["jessica lancini escape", "brussels prison escape", "belgium", "jessica"]
 
 
+def test_generic_news_search_and_other_names_are_not_the_story(monkeypatch):
+    # run 51233762631: "cnn news" counted as the Trump-Eisenkot search and "trump meets newsom" became a tag
+    words = w.posted.words("Trump meets Israel's new PM Eisenkot, says no immediate Iran plan eisenkot trump")
+    cnn = {"query": "cnn news", "news": [{"title": "Trump meets Israel PM Eisenkot on Iran"}]}
+    assert not w._related(cnn, words)
+    assert w._related({"query": "eisenkot", "news": []}, words)
+    monkeypatch.setattr(w.p, "suggest", lambda q: ["trump meets newsom", "eisenkot trump meeting",
+                                                    "trump iran latest news", "eisenkot"])
+    assert w.suggestions(["eisenkot trump"], words) == ["eisenkot trump meeting", "trump iran latest news", "eisenkot"]
+
+
 def test_wanted_matches_owner_request():
     req = {"story": "tiger escaped in Chennai", "words": ["tiger", "chennai"]}
     assert w.wanted({"headline": "Tiger on the loose near Chennai: search enters day 7", "summary": ""}, req)

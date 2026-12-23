@@ -230,9 +230,17 @@ def _index_block(tr: list[dict], hl: list[dict]) -> str:
     return f"TRENDS:\n{t or '(none today)'}\n\nHEADLINES:\n{h}"
 
 
+# searches for an outlet or "the news" in general ("news" is cut to "new" by posted.words) ("cnn news", "fox news live") are not about any one story
+GENERIC = set("news new cnn bbc fox reuters ap al jazeera msnbc nbc abc cbs sky live today latest breaking headline update "
+              "updates now channel tv".split())
+
+
 def _related(trend: dict, story_words: set[str]) -> bool:
     """A sanity check on Claude's match: the search or its news shares a real topic word with the story."""
-    if posted.words(trend["query"]) & story_words:
+    q = posted.words(trend["query"])
+    if not q - GENERIC:
+        return False
+    if q & story_words:
         return True
     return any(len(posted.words(n["title"]) & story_words) >= 2 for n in trend["news"])
 
@@ -366,9 +374,12 @@ def suggestions(seeds: list[str], story_words: set[str]) -> list[str]:
     """YouTube autocomplete for the story's search seeds, kept only when the phrase is about this story."""
     with concurrent.futures.ThreadPoolExecutor(8) as ex:
         found = [s.lower().strip() for hits in ex.map(p.suggest, seeds[:6]) for s in hits[:6]]
+    def known(x: str) -> bool:  # a story word, a generic modifier ("latest"), or a form of a story word (meeting/meet)
+        return x in story_words or x in GENERIC or any(len(y) >= 4 and (x.startswith(y) or y.startswith(x))
+                                                       for y in story_words)
     def about(s: str) -> bool:  # one shared first name ("jessica mcevoy") is not enough: 2 story words, or all of them
-        w = posted.words(s)
-        return bool(w) and len(w & story_words) >= min(2, len(w))
+        w = posted.words(s)  # and no other name in it: "trump meets newsom" is not the Trump-Eisenkot story
+        return bool(w) and len(w & story_words) >= min(2, len(w)) and all(known(x) for x in w)
     return list(dict.fromkeys(s for s in found if about(s) and len(s) <= 60))
 
 
