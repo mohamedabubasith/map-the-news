@@ -27,3 +27,13 @@ def test_same_event_blocks_follow_ups_not_new_stories():
     assert posted.same_event({"headline": "Musk speaks", "people": [{"name": "Tesla SpaceX"}]}, rows)
     assert not posted.same_event({"headline": "Earthquake hits Japan coast", "keywords": ["japan earthquake"]}, rows)
     assert not posted.same_event({"headline": "Brazil floods return", "keywords": ["brazil floods"]}, rows)  # 2020: too old
+    # Run 51713791464: two new stories were skipped over generic words ("blast, least" / "action, trump").
+    news = [{"date": today, "topic": "Serbia factory blasts kill at least 11",
+             "title": "Serbia Explosion: Prva Iskra Factory Blasts Kill at Least 11"},
+            {"date": today, "topic": "Eisenkot meets Trump about Iran",
+             "title": "Eisenkot Meets Trump: No Immediate Plan for New Iran Action"}]
+    assert not posted.same_event({"headline": "Suicide bomber kills at least 27 at Pakistan funeral",
+                                  "keywords": ["pakistan funeral blast"]}, news)
+    assert not posted.same_event({"headline": "Talk of US military action against Cuba grows",
+                                  "keywords": ["cuba", "trump"]}, news)
+    assert posted.same_event({"headline": "Serbia factory blast toll rises", "keywords": ["prva iskra"]}, news)
