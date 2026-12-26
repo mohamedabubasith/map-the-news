@@ -373,14 +373,18 @@ autocomplete). Return only the JSON.
 def suggestions(seeds: list[str], story_words: set[str]) -> list[str]:
     """YouTube autocomplete for the story's search seeds, kept only when the phrase is about this story."""
     with concurrent.futures.ThreadPoolExecutor(8) as ex:
-        found = [s.lower().strip() for hits in ex.map(p.suggest, seeds[:6]) for s in hits[:6]]
+        found = [" ".join(re.sub(r"[^\w\s'&-]", " ", s.lower()).split())  # "boko. haram" -> "boko haram"
+                 for hits in ex.map(p.suggest, seeds[:6]) for s in hits[:6]]
     def known(x: str) -> bool:  # a story word, a generic modifier ("latest"), or a form of a story word (meeting/meet)
         return x in story_words or x in GENERIC or any(len(y) >= 4 and (x.startswith(y) or y.startswith(x))
                                                        for y in story_words)
     def about(s: str) -> bool:  # one shared first name ("jessica mcevoy") is not enough: 2 story words, or all of them
         w = posted.words(s)  # and no other name in it: "trump meets newsom" is not the Trump-Eisenkot story
         return bool(w) and len(w & story_words) >= min(2, len(w)) and all(known(x) for x in w)
-    return list(dict.fromkeys(s for s in found if about(s) and len(s) <= 60))
+    def doubled(s: str) -> bool:  # "chad chad": a word typed twice is not a search phrase
+        x = s.split()
+        return len(set(x)) < len(x)
+    return list(dict.fromkeys(s for s in found if about(s) and not doubled(s) and len(s) <= 60))
 
 
 def seo(film: dict, story: dict) -> dict:

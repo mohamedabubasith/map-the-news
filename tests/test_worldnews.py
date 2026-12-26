@@ -128,6 +128,13 @@ def test_generic_news_search_and_other_names_are_not_the_story(monkeypatch):
     assert w.suggestions(["eisenkot trump"], words) == ["eisenkot trump meeting", "trump iran latest news", "eisenkot"]
 
 
+def test_suggestions_clean_punctuation_and_doubled_words(monkeypatch):
+    # run 51953046430: "boko. haram" and "chad chad" became tags on the Boko Haram-Chad story
+    monkeypatch.setattr(w.p, "suggest", lambda q: ["boko. haram", "chad chad", "boko haram chad", "lake chad"])
+    words = w.posted.words("Boko Haram attack kills 56 Chad soldiers near Lake Chad")
+    assert w.suggestions(["boko haram"], words) == ["boko haram", "boko haram chad", "lake chad"]
+
+
 def test_wanted_matches_owner_request():
     req = {"story": "tiger escaped in Chennai", "words": ["tiger", "chennai"]}
     assert w.wanted({"headline": "Tiger on the loose near Chennai: search enters day 7", "summary": ""}, req)
