@@ -404,7 +404,9 @@ def seo(film: dict, story: dict) -> dict:
     except Exception as e:  # noqa: BLE001 - packaging is a bonus: the writer's own title stays
         print(f"seo failed, keeping the writer's title: {e}", flush=True)
         return film
-    title = re.sub(r"\s+", " ", d["title"]).strip().strip('"')
+    title = re.sub(r"\s+", " ", d["title"]).strip()
+    if len(title) > 1 and title[0] == title[-1] == '"' and title.count('"') == 2:  # only quotes wrapping the title;
+        title = title[1:-1].strip()  # a title ending in a quote (says "Taiwan is Taiwan") keeps its closing mark
     caps = [w for w in re.findall(r"[A-Za-z]{5,}", title) if w.isupper()]
     if not title or len(title) > 70 or caps or re.search(r"[\U0001F300-\U0001FAFF!]{1}", title):
         print(f"seo title rejected ({title!r}); keeping the writer's", flush=True)
