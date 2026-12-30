@@ -44,7 +44,7 @@ def same_subject(a: str, b: str) -> bool:
 # News verbs and fillers that two different stories share ("Israel says ..." / "Israel's Eisenkot says ...").
 NEWS_STOP = set("say said says after over amid report reports could still know new first us since against back calls call "
                 "set gets get off what we hit kill killed strike attack dead death dozen drop fall rise rose deal plan big biggest "
-                "top major more than people least action blast explosion".split())
+                "top major more than people least action blast explosion ai model".split())
 
 
 def same_event(story: dict, rows: list[dict], days: int = 14) -> list[str]:
@@ -59,7 +59,9 @@ def same_event(story: dict, rows: list[dict], days: int = 14) -> list[str]:
         if (r.get("date") or "9999") < since:
             continue
         common = mine & (words(f"{r.get('topic', '')} {r.get('title', '')}") - NEWS_STOP)
-        if len(common) >= 2:
+        # a country and its people are one word ("russia", "russian"): count a word only once
+        roots = {w for w in common if not any(o != w and len(o) >= 4 and w.startswith(o) for o in common)}
+        if len(roots) >= 2:
             hits.append(f"{r.get('title') or r.get('topic', '')} ({r.get('date', '')}; shares {', '.join(sorted(common))})")
     return hits
 

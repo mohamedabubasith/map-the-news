@@ -37,3 +37,13 @@ def test_same_event_blocks_follow_ups_not_new_stories():
     assert not posted.same_event({"headline": "Talk of US military action against Cuba grows",
                                   "keywords": ["cuba", "trump"]}, news)
     assert posted.same_event({"headline": "Serbia factory blast toll rises", "keywords": ["prva iskra"]}, news)
+    # Run 52755431858: "russia, russian" and "ai, model" made new stories look already posted.
+    more = [{"date": today, "topic": "Russian drones hit ships in Black Sea",
+             "title": "Romania Says Russian Drones Hit Three Ships in Black Sea"},
+            {"date": today, "topic": "AI agents hold a virtual wedding",
+             "title": "OpenAI Wedding: AI Agents Hold Virtual Wedding, EIM1 Shut Down"}]
+    assert not posted.same_event({"headline": "Turkey says Russian S-400 missiles have left the country",
+                                  "keywords": ["russia", "turkey s-400"]}, more)
+    assert not posted.same_event({"headline": "Google says hacker stole code of new Gemini AI models",
+                                  "keywords": ["ai model", "gemini"]}, more)
+    assert posted.same_event({"headline": "More Russian drones hit Black Sea ships", "keywords": ["russia"]}, more)
