@@ -233,6 +233,8 @@ def _index_block(tr: list[dict], hl: list[dict]) -> str:
 # searches for an outlet or "the news" in general ("news" is cut to "new" by posted.words) ("cnn news", "fox news live") are not about any one story
 GENERIC = set("news new cnn bbc fox reuters ap al jazeera msnbc nbc abc cbs sky live today latest breaking headline update "
               "updates now channel tv".split())
+# autocomplete asking for a video in another language ("houthis attack saudi arabia tamil"); the channel is English
+LANGUAGES = set("tamil hindi telugu malayalam kannada bengali bangla marathi gujarati punjabi urdu odia".split())
 
 
 def _related(trend: dict, story_words: set[str]) -> bool:
@@ -384,7 +386,10 @@ def suggestions(seeds: list[str], story_words: set[str]) -> list[str]:
     def doubled(s: str) -> bool:  # "chad chad": a word typed twice is not a search phrase
         x = s.split()
         return len(set(x)) < len(x)
-    return list(dict.fromkeys(s for s in found if about(s) and not doubled(s) and len(s) <= 60))
+    def other_language(s: str) -> bool:  # "... tamil": a search for a dubbed video, and posted.STOP hides the word
+        return bool(set(s.split()) & LANGUAGES)
+    return list(dict.fromkeys(s for s in found if about(s) and not doubled(s) and not other_language(s)
+                              and len(s) <= 60))
 
 
 def seo(film: dict, story: dict) -> dict:

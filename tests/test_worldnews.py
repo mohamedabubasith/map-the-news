@@ -135,6 +135,13 @@ def test_suggestions_clean_punctuation_and_doubled_words(monkeypatch):
     assert w.suggestions(["boko haram"], words) == ["boko haram", "boko haram chad", "lake chad"]
 
 
+def test_suggestions_drop_other_language_searches(monkeypatch):
+    # run 52669801993: "houthis attack saudi arabia tamil" became a tag ("tamil" is a posted.STOP word)
+    monkeypatch.setattr(w.p, "suggest", lambda q: ["houthis attack saudi arabia tamil", "houthis attack saudi arabia"])
+    words = w.posted.words("Houthis claim Saudi energy attacks as Yemen fighting grows; attack on Saudi Arabia")
+    assert w.suggestions(["houthis saudi"], words) == ["houthis attack saudi arabia"]
+
+
 def test_wanted_matches_owner_request():
     req = {"story": "tiger escaped in Chennai", "words": ["tiger", "chennai"]}
     assert w.wanted({"headline": "Tiger on the loose near Chennai: search enters day 7", "summary": ""}, req)
