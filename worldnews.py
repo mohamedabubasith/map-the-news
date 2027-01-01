@@ -233,6 +233,10 @@ def _index_block(tr: list[dict], hl: list[dict]) -> str:
 # searches for an outlet or "the news" in general ("news" is cut to "new" by posted.words) ("cnn news", "fox news live") are not about any one story
 GENERIC = set("news new cnn bbc fox reuters ap al jazeera msnbc nbc abc cbs sky live today latest breaking headline update "
               "updates now channel tv".split())
+# other papers and channels searched by name ("new york times", "washington post"): the whole search is the outlet
+OTHER_OUTLETS = [posted.words(x) for x in ("new york times", "nytimes", "nyt", "washington post", "wall street journal", "wsj",
+                                          "guardian", "bloomberg", "cnbc", "npr", "daily mail", "times of india",
+                                          "hindustan times", "ndtv", "cbc")]
 # autocomplete asking for a video in another language ("houthis attack saudi arabia tamil"); the channel is English
 LANGUAGES = set("tamil hindi telugu malayalam kannada bengali bangla marathi gujarati punjabi urdu odia".split())
 
@@ -240,7 +244,7 @@ LANGUAGES = set("tamil hindi telugu malayalam kannada bengali bangla marathi guj
 def _related(trend: dict, story_words: set[str]) -> bool:
     """A sanity check on Claude's match: the search or its news shares a real topic word with the story."""
     q = posted.words(trend["query"])
-    if not q - GENERIC:
+    if not q - GENERIC or any(q - GENERIC == o - GENERIC for o in OTHER_OUTLETS):
         return False
     if q & story_words:
         return True

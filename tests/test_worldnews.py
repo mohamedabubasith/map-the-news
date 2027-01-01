@@ -147,3 +147,13 @@ def test_wanted_matches_owner_request():
     assert w.wanted({"headline": "Tiger on the loose near Chennai: search enters day 7", "summary": ""}, req)
     assert not w.wanted({"headline": "Tiger Woods returns", "summary": "golf"}, req)
     assert not w.wanted({"headline": "Tiger on the loose near Chennai"}, None)
+
+
+def test_search_for_another_newspaper_is_not_the_story():
+    # run 53081391394: "new york times" (US 1,000 searches) counted as the Trump-Canada car tariffs search
+    words = w.posted.words("Trump raises tariffs on Canadian cars to 35% trump tariffs canada cars")
+    nyt = {"query": "new york times", "news": [{"title": "Trump raises tariffs on Canadian cars"}]}
+    assert not w._related(nyt, words)
+    assert not w._related({"query": "washington post", "news": [{"title": "Trump tariffs on Canada cars"}]}, words)
+    assert w._related({"query": "canada tariffs", "news": []}, words)
+    assert w._related({"query": "washington", "news": [{"title": "Washington raises tariffs on Canadian cars"}]}, words)
